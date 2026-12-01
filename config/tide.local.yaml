@@ -1,0 +1,50 @@
+cluster:
+  schedulers:
+    - {id: s1, http: "s1:8101", raft: "s1:9101"}
+    - {id: s2, http: "s2:8102", raft: "s2:9102"}
+    - {id: s3, http: "s3:8103", raft: "s3:9103"}
+  nodes:
+    - {id: node-a, http: "agent-a:8201", slots: 2}
+    - {id: node-b, http: "agent-b:8202", slots: 2}
+  gateway: {http: "gateway:8080"}
+scheduler:
+  data_dir: "/data/raft"            # wiped before every fresh-cluster run
+  node_lost_after_ms: 6000
+  detector_interval_ms: 1000
+  reconcile_interval_ms: 500
+  dispatch_timeout_ms: 10000
+  dispatch_retry_backoff_ms: 1000
+  dispatch_max_attempts: 3
+  apply_timeout_ms: 5000
+  ready_missing_heartbeats: 2       # see section 7, heartbeat handler
+  raft:
+    heartbeat_timeout_ms: 1000
+    election_timeout_ms: 1000
+    leader_lease_timeout_ms: 500
+    commit_timeout_ms: 50
+    snapshot_interval_s: 30
+    snapshot_threshold: 1024
+    retain_snapshots: 2
+agent:
+  heartbeat_interval_ms: 2000
+  replica_start_ms: 2000            # simulated model load time
+gateway:
+  policy: least_inflight            # random | least_inflight
+  seed: 42                          # base seed; run scripts start the gateway with --seed $((42 + rep))
+  catalog_refresh_ms: 500
+  catalog_max_staleness_ms: 2000
+  request_deadline_ms: 60000
+  upstream_connect_timeout_ms: 2000
+sim:
+  prefill_ms_per_token: 0.06        # a
+  decode_base_ms: 20                # b0
+  decode_ms_per_seq: 2              # b1
+  max_active_seqs: 4
+  kv_budget_tokens: 12288
+  max_new_tokens: 1024              # M
+  time_scale: 1.0                   # tests may set 0.01
+bench:
+  trace_window: "data/window.csv"
+  warmup_requests: 50
+  drain_timeout_s: 60
+  rate_e1: 0                        # [pilot]
