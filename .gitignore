@@ -31,3 +31,11 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# TIDE bench outputs and deploy state (WS3)
+results/
+analysis/out/
+__pycache__/
+deploy/aws/terraform/.terraform/
+deploy/aws/terraform/*.tfstate*
+deploy/aws/terraform/terraform.tfvars

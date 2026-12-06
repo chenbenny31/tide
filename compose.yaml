@@ -1,0 +1,93 @@
+# TIDE on a laptop: the same seven processes as on EC2, as containers.
+#
+#   docker compose up -d --build            # 3 schedulers, 2 agents, gateway, prometheus
+#   docker compose run --rm bench replay -rate 0.125 -out results/smoke.csv
+#   scripts/run_matrix.sh pilot             # or e1 | e2 | e3 | all
+#
+# Hostnames and ports match config/tide.local.yaml. Raft data lives in named
+# volumes; `docker compose down -v` wipes them for a fresh cluster.
+#
+# The scheduler, agent and gateway binaries come from WS1/WS2/WS4 (cmd/scheduler,
+# cmd/agent, cmd/gateway). SPEC-GAP(§4): the doc fixes the config file but not the
+# command-line flags. We assume -config, -id (scheduler), -node (agent), and
+# -policy/-seed (gateway, per the seed comment in the config). Adjust here and in
+# deploy/aws/tidectl.sh only.
+
+x-tide: &tide
+  build: .
+  image: tide:dev
+  init: true
+  restart: "no"
+  volumes:
+    - ./config:/opt/tide/config:ro
+  networks: [tide]
+
+services:
+  s1:
+    <<: *tide
+    command: ["scheduler", "-config", "config/tide.local.yaml", "-id", "s1"]
+    volumes: ["./config:/opt/tide/config:ro", "raft-s1:/data/raft"]
+    ports: ["8101:8101"]
+  s2:
+    <<: *tide
+    command: ["scheduler", "-config", "config/tide.local.yaml", "-id", "s2"]
+    volumes: ["./config:/opt/tide/config:ro", "raft-s2:/data/raft"]
+    ports: ["8102:8102"]
+  s3:
+    <<: *tide
+    command: ["scheduler", "-config", "config/tide.local.yaml", "-id", "s3"]
+    volumes: ["./config:/opt/tide/config:ro", "raft-s3:/data/raft"]
+    ports: ["8103:8103"]
+
+  agent-a:
+    <<: *tide
+    command: ["agent", "-config", "config/tide.local.yaml", "-node", "node-a"]
+    ports: ["8201:8201"]
+  agent-b:
+    <<: *tide
+    command: ["agent", "-config", "config/tide.local.yaml", "-node", "node-b"]
+    ports: ["8202:8202"]
+
+  gateway:
+    <<: *tide
+    command: ["gateway", "-config", "config/tide.local.yaml",
+              "-policy", "${TIDE_POLICY:-least_inflight}", "-seed", "${TIDE_SEED:-42}"]
+    ports: ["8080:8080"]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./deploy/prometheus/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    ports: ["9090:9090"]
+    networks: [tide]
+
+  # The bench host: replayer (and later the checker and fault scripts) share its clock.
+  # Not started by `up`; use `docker compose run --rm bench <cmd>`.
+  bench:
+    <<: *tide
+    profiles: [bench]
+    hostname: bench
+    volumes:
+      - ./config:/opt/tide/config:ro
+      - ./results:/opt/tide/results
+    command: ["replay", "-help"]
+
+  # WS3 stand-in for the gateway, for smoke tests before WS4 merges:
+  #   docker compose --profile fake up -d fakegw prometheus
+  #   docker compose run --rm bench replay -gateway http://fakegw:8080 -rate 0.125 -out results/fake.csv
+  fakegw:
+    <<: *tide
+    profiles: [fake]
+    command: ["fakegw", "-addr", ":8080", "-replicas", "2", "-policy", "${TIDE_POLICY:-least_inflight}"]
+    ports: ["8090:8080"]
+
+volumes:
+  raft-s1:
+  raft-s2:
+  raft-s3:
+  prom-data:
+
+networks:
+  tide:

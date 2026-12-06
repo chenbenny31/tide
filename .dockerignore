@@ -1,0 +1,6 @@
+.git
+results/
+analysis/out/
+deploy/aws/terraform/.terraform/
+deploy/aws/terraform/*.tfstate*
+*.test
