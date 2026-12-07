@@ -1,0 +1,8 @@
+{
+  "term": 0,
+  "index": 0,
+  "replicas": [
+    {"replica_id": "r-0001", "node_id": "node-a", "addr": "agent-a:8201", "generation": 1},
+    {"replica_id": "r-0002", "node_id": "node-b", "addr": "agent-b:8202", "generation": 1}
+  ]
+}
