@@ -36,16 +36,16 @@ type Gateway struct {
 	reg *prometheus.Registry
 	m   *metrics
 
-	mu        sync.Mutex
-	rng       *rand.Rand
-	inflight  map[string]int
-	replicas  []api.CatalogEntry
-	lastOK    time.Time
-	static    bool
-	started   time.Time
-	guessIdx  int    // index of the leader guess in cfg.Cluster.Schedulers
-	guessAddr string // leader guess host:port; may come from a 421 hint
-	lastErr   string // last logged catalog_refresh_failed, to log on change only
+	mu         sync.Mutex
+	rng        *rand.Rand
+	inflight   map[string]int
+	replicas   []api.CatalogEntry
+	lastOK     time.Time
+	static     bool
+	started    time.Time
+	guessIdx   int             // index of the leader guess in cfg.Cluster.Schedulers
+	guessAddr  string          // leader guess host:port; may come from a 421 hint
+	loggedErrs map[string]bool // catalog_refresh_failed messages logged since the last success
 }
 
 // New builds a gateway from the whole config. The routing policy is
@@ -62,13 +62,14 @@ func New(cfg config.Config, log *slog.Logger) *Gateway {
 		policy = api.PolicyLeastInflight
 	}
 	g := &Gateway{
-		cfg:      cfg,
-		log:      log,
-		policy:   policy,
-		now:      time.Now,
-		rng:      rand.New(rand.NewSource(cfg.Gateway.Seed)),
-		inflight: map[string]int{},
-		catalogC: &http.Client{Timeout: time.Second},
+		cfg:        cfg,
+		log:        log,
+		policy:     policy,
+		now:        time.Now,
+		rng:        rand.New(rand.NewSource(cfg.Gateway.Seed)),
+		inflight:   map[string]int{},
+		loggedErrs: map[string]bool{},
+		catalogC:   &http.Client{Timeout: time.Second},
 	}
 	if len(cfg.Cluster.Schedulers) > 0 {
 		g.guessAddr = cfg.Cluster.Schedulers[0].HTTP

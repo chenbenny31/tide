@@ -879,3 +879,44 @@ func TestGatewayEndToEndWithSim(t *testing.T) {
 		}
 	}
 }
+
+// §13: catalog_refresh_failed is logged on change, never per tick, even while
+// the guess rotates through every scheduler during an outage.
+func TestGatewayRefreshFailureLoggedOnce(t *testing.T) {
+	s1, s2 := newFakeScheduler(t), newFakeScheduler(t)
+	s1.set(http.StatusServiceUnavailable, "")
+	s2.set(http.StatusServiceUnavailable, "")
+	var buf bytes.Buffer
+	var mu sync.Mutex
+	log := slog.New(slog.NewJSONHandler(writerFunc(func(p []byte) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		return buf.Write(p)
+	}), nil))
+	g := New(testConfig(api.PolicyRandom, hostport(s1.srv), hostport(s2.srv)), log)
+	count := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return strings.Count(buf.String(), `"msg":"catalog_refresh_failed"`)
+	}
+
+	for i := 0; i < 10; i++ {
+		g.refreshOnce(context.Background())
+	}
+	if n := count(); n != 2 {
+		t.Fatalf("10 failed refreshes over 2 schedulers logged %d times, want 2", n)
+	}
+	s1.set(http.StatusOK, "")
+	s2.set(http.StatusOK, "")
+	g.refreshOnce(context.Background())
+	s1.set(http.StatusServiceUnavailable, "")
+	s2.set(http.StatusServiceUnavailable, "")
+	g.refreshOnce(context.Background())
+	if n := count(); n != 3 {
+		t.Fatalf("a new outage after a success should log again: %d", n)
+	}
+}
+
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }

@@ -69,12 +69,14 @@ func (g *Gateway) refreshOnce(ctx context.Context) {
 			return // shutting down
 		}
 		g.advanceGuess()
+		// Log each distinct failure once until the next success, so a long outage
+		// that rotates through all schedulers logs once per scheduler, not per tick.
 		g.mu.Lock()
 		msg := addr + ": " + err.Error()
-		changed := msg != g.lastErr
-		g.lastErr = msg
+		first := !g.loggedErrs[msg]
+		g.loggedErrs[msg] = true
 		g.mu.Unlock()
-		if changed {
+		if first {
 			g.log.Warn("catalog_refresh_failed", "scheduler", addr, "error", err.Error())
 		}
 		return
@@ -83,7 +85,7 @@ func (g *Gateway) refreshOnce(ctx context.Context) {
 	g.mu.Lock()
 	g.replicas = cat.Replicas
 	g.lastOK = g.now()
-	g.lastErr = ""
+	clear(g.loggedErrs)
 	g.mu.Unlock()
 	g.m.catalogReplicas.Set(float64(len(cat.Replicas)))
 }
