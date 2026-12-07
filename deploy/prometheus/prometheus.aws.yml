@@ -1,0 +1,30 @@
+# Prometheus on the bench instance. Addresses match config/tide.aws.yaml and the
+# private IPs that deploy/aws/terraform assigns.
+global:
+  scrape_interval: 1s
+  scrape_timeout: 900ms
+  evaluation_interval: 1s
+
+scrape_configs:
+  - job_name: scheduler
+    static_configs:
+      - targets: ["10.42.1.11:8101"]
+        labels: {instance_id: s1}
+      - targets: ["10.42.1.12:8102"]
+        labels: {instance_id: s2}
+      - targets: ["10.42.1.13:8103"]
+        labels: {instance_id: s3}
+  - job_name: agent
+    static_configs:
+      - targets: ["10.42.1.21:8201"]
+        labels: {instance_id: node-a}
+      - targets: ["10.42.1.22:8202"]
+        labels: {instance_id: node-b}
+  - job_name: gateway
+    static_configs:
+      - targets: ["10.42.1.30:8080"]
+        labels: {instance_id: gateway}
+  - job_name: bench
+    static_configs:
+      - targets: ["localhost:9300"]
+        labels: {instance_id: replay}

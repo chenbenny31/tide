@@ -1,0 +1,29 @@
+# Prometheus for the laptop stack (compose.yaml). Every TIDE process serves
+# /metrics on its API port; the replayer serves it on :9300 while a run is live.
+global:
+  scrape_interval: 1s
+  scrape_timeout: 900ms
+  evaluation_interval: 1s
+
+scrape_configs:
+  - job_name: scheduler
+    static_configs:
+      - targets: ["s1:8101"]
+        labels: {instance_id: s1}
+      - targets: ["s2:8102"]
+        labels: {instance_id: s2}
+      - targets: ["s3:8103"]
+        labels: {instance_id: s3}
+  - job_name: agent
+    static_configs:
+      - targets: ["agent-a:8201"]
+        labels: {instance_id: node-a}
+      - targets: ["agent-b:8202"]
+        labels: {instance_id: node-b}
+  - job_name: gateway
+    static_configs:
+      - targets: ["gateway:8080", "fakegw:8080"]
+  - job_name: bench
+    static_configs:
+      - targets: ["bench:9300"]
+        labels: {instance_id: replay}
