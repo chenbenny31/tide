@@ -1,0 +1,7 @@
+{"wall_ms":900,"scheduler":"s1","up":true,"role":"leader","term":2,"leader":"s1","ready":["r-0001","r-0002"],"lost_nodes":[],"catalog_ok":true,"catalog":[{"replica_id":"r-0001","node_id":"node-a","generation":1},{"replica_id":"r-0002","node_id":"node-b","generation":1}],"invariants":[],"cross":[]}
+{"wall_ms":900,"scheduler":"s2","up":true,"role":"follower","term":2,"leader":"s1","ready":["r-0001","r-0002"],"lost_nodes":[],"catalog_ok":false,"catalog":[],"invariants":[],"cross":[]}
+{"wall_ms":1100,"scheduler":"s1","up":false,"ready":[],"lost_nodes":[],"catalog_ok":false,"catalog":[],"invariants":[],"cross":[]}
+{"wall_ms":1100,"scheduler":"s2","up":true,"role":"follower","term":2,"leader":"s1","ready":["r-0001","r-0002"],"lost_nodes":[],"catalog_ok":false,"catalog":[],"invariants":[],"cross":[]}
+{"wall_ms":2200,"scheduler":"s2","up":true,"role":"candidate","term":3,"leader":"","ready":["r-0001","r-0002"],"lost_nodes":[],"catalog_ok":false,"catalog":[],"invariants":[],"cross":[]}
+{"wall_ms":2600,"scheduler":"s2","up":true,"role":"leader","term":3,"leader":"s2","ready":["r-0001","r-0002"],"lost_nodes":[],"catalog_ok":true,"catalog":[{"replica_id":"r-0001","node_id":"node-a","generation":1},{"replica_id":"r-0002","node_id":"node-b","generation":1}],"invariants":[],"cross":[]}
+{"wall_ms":2700,"scheduler":"s3","up":true,"role":"follower","term":3,"leader":"s2","ready":["r-0001","r-0002"],"lost_nodes":[],"catalog_ok":false,"catalog":[],"invariants":[],"cross":[]}
