@@ -1,11 +1,9 @@
 package gateway
 
 import (
-	"net/http"
-
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/collectors"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"tide/internal/obs"
 )
 
 // Outcomes match the result CSV outcomes in §11, minus drain_timeout and
@@ -27,18 +25,10 @@ type metrics struct {
 	ttft            *prometheus.HistogramVec
 }
 
-// newMetrics registers the five gateway series of §13 on a fresh registry with
-// the Go and process collectors, as obs.NewRegistry does.
-//
-// SPEC-GAP(§13): internal/obs is not on main yet (it lives on ws3/bench-deploy),
-// so the gateway builds the same registry itself. Switch to obs.NewRegistry once
-// WS3 merges.
+// newMetrics registers the five gateway series of §13 on a fresh obs registry
+// (Go and process collectors included).
 func newMetrics(g *Gateway) (*prometheus.Registry, *metrics) {
-	reg := prometheus.NewRegistry()
-	reg.MustRegister(
-		collectors.NewGoCollector(),
-		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-	)
+	reg := obs.NewRegistry()
 	m := &metrics{
 		requests: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "tide_gateway_requests_total",
@@ -64,8 +54,4 @@ func newMetrics(g *Gateway) (*prometheus.Registry, *metrics) {
 	}, g.catalogAge)
 	reg.MustRegister(m.requests, m.inflight, m.catalogReplicas, m.ttft, catalogAge)
 	return reg, m
-}
-
-func metricsHandler(reg *prometheus.Registry) http.Handler {
-	return promhttp.HandlerFor(reg, promhttp.HandlerOpts{Registry: reg})
 }

@@ -20,6 +20,7 @@ import (
 
 	"tide/internal/api"
 	"tide/internal/config"
+	"tide/internal/obs"
 )
 
 // Gateway is the gateway process's state. Create it with New.
@@ -124,7 +125,7 @@ func (g *Gateway) Handler() http.Handler {
 	mux.HandleFunc("GET "+api.PathHealth, func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok"))
 	})
-	mux.Handle("GET "+api.PathMetrics, metricsHandler(g.reg))
+	mux.Handle("GET "+api.PathMetrics, obs.MetricsHandler(g.reg))
 	return mux
 }
 
