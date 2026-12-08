@@ -101,7 +101,9 @@ func newEngine(replicaID string, cfg config.Sim, sleep sleepFunc) *Engine {
 func (e *Engine) start() { go e.loop() }
 
 // Admit validates req and reserves capacity. It never blocks and there is no
-// waiting queue: a full engine answers capacity at once.
+// waiting queue: a full engine answers capacity at once. A capacity error's
+// message starts with "max_active:", "kv_budget:" or "stopped:" so the agent can
+// label tide_agent_admission_rejects_total without guessing.
 func (e *Engine) Admit(req api.GenerateRequest) (api.Sequence, error) {
 	maxNew := req.MaxNewTokens
 	if maxNew == 0 {
@@ -121,7 +123,7 @@ func (e *Engine) Admit(req api.GenerateRequest) (api.Sequence, error) {
 	defer e.mu.Unlock()
 	switch {
 	case e.stopped:
-		return nil, api.Errf(api.ErrCapacity, "replica %s is stopped", e.id)
+		return nil, api.Errf(api.ErrCapacity, "stopped: replica %s", e.id)
 	case e.live >= e.cfg.MaxActiveSeqs:
 		return nil, api.Errf(api.ErrCapacity, "max_active: %d sequences", e.live)
 	case e.reserved+need > e.cfg.KVBudgetTokens:
