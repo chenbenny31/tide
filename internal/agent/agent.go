@@ -15,6 +15,7 @@ import (
 
 	"tide/internal/api"
 	"tide/internal/config"
+	"tide/internal/obs"
 )
 
 const (
@@ -60,8 +61,7 @@ func New(cfg config.Config, nodeID string, factory api.EngineFactory, log *slog.
 	if len(cfg.Cluster.Schedulers) > 0 {
 		guess = cfg.Cluster.Schedulers[0].HTTP
 	}
-	// SPEC-GAP(§13): obs.NewRegistry (WS3) is not merged yet; the agent keeps its own registry.
-	reg := prometheus.NewRegistry()
+	reg := obs.NewRegistry()
 	a := &Agent{
 		cfg:      cfg,
 		nodeID:   nodeID,
