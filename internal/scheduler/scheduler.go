@@ -14,6 +14,7 @@ import (
 
 	"tide/internal/api"
 	"tide/internal/config"
+	"tide/internal/obs"
 )
 
 type dispatchKey struct {
@@ -50,9 +51,7 @@ type Scheduler struct {
 }
 
 func New(cfg config.Config, id string, store api.Store, log *slog.Logger) *Scheduler {
-	// SPEC-GAP(§13): obs.NewRegistry (WS3) is not merged yet, so the scheduler keeps
-	// its own registry; switch to obs.NewRegistry once it lands.
-	reg := prometheus.NewRegistry()
+	reg := obs.NewRegistry()
 	return &Scheduler{
 		cfg:      cfg,
 		id:       id,

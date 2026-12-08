@@ -6,10 +6,11 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
-
-	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"strings"
 
 	"tide/internal/api"
+	"tide/internal/obs"
+	"tide/internal/sse"
 )
 
 // Handler serves the agent HTTP API (§8).
@@ -21,7 +22,7 @@ func (a *Agent) Handler() http.Handler {
 	mux.HandleFunc("GET "+api.PathHealth, func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok"))
 	})
-	mux.Handle("GET "+api.PathMetrics, promhttp.HandlerFor(a.reg, promhttp.HandlerOpts{}))
+	mux.Handle("GET "+api.PathMetrics, obs.MetricsHandler(a.reg))
 	return mux
 }
 
@@ -132,7 +133,7 @@ func (a *Agent) handleGenerate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch api.CodeOf(err) {
 		case api.ErrCapacity:
-			reason := a.rejectReason(engine)
+			reason := a.rejectReason(engine, err)
 			a.m.admissionRejects.WithLabelValues(id, reason).Inc()
 			a.log.Info("admission_rejected", "replica_id", id, "reason", reason)
 			writeError(w, http.StatusTooManyRequests, api.ErrCapacity, err.Error())
@@ -146,7 +147,7 @@ func (a *Agent) handleGenerate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// step 5
-	sw, err := newSSEWriter(w)
+	sw, err := sse.NewWriter(w)
 	if err != nil {
 		seq.Cancel()
 		writeError(w, http.StatusInternalServerError, api.ErrStreamBroken, err.Error())
@@ -170,22 +171,31 @@ func (a *Agent) handleGenerate(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func sendSimEvent(sw *sseWriter, replicaID string, ev api.SimEvent) error {
+func sendSimEvent(sw *sse.Writer, replicaID string, ev api.SimEvent) error {
 	switch ev.Kind {
 	case api.EventToken:
-		return sw.send(api.EventToken, api.TokenEvent{Index: ev.Index})
+		return sw.Send(api.EventToken, api.TokenEvent{Index: ev.Index})
 	case api.EventDone:
-		return sw.send(api.EventDone, api.DoneEvent{Tokens: ev.Index, ReplicaID: replicaID})
+		return sw.Send(api.EventDone, api.DoneEvent{Tokens: ev.Index, ReplicaID: replicaID})
 	case api.EventError:
-		return sw.send(api.EventError, api.ErrorEvent{Code: ev.Code, Message: string(ev.Code)})
+		return sw.Send(api.EventError, api.ErrorEvent{Code: ev.Code, Message: string(ev.Code)})
 	}
 	return errors.New("unknown sim event kind " + ev.Kind)
 }
 
-// rejectReason guesses why Admit said capacity.
-// SPEC-GAP(§8, §13): api.Engine does not expose the reason, so we infer it:
-// a full batch means max_active, anything else means kv_budget.
-func (a *Agent) rejectReason(engine api.Engine) string {
+// rejectReason labels a capacity rejection for tide_agent_admission_rejects_total.
+// sim.Engine starts the message with "max_active:" or "kv_budget:". Any other
+// message (a fake engine, or an engine stopped mid-request) falls back to the
+// engine's stats: a full batch means max_active, anything else kv_budget.
+func (a *Agent) rejectReason(engine api.Engine, err error) string {
+	var te *api.Error
+	if errors.As(err, &te) {
+		for _, reason := range []string{"max_active", "kv_budget"} {
+			if strings.HasPrefix(te.Message, reason+":") {
+				return reason
+			}
+		}
+	}
 	if engine.Stats().Active >= a.cfg.Sim.MaxActiveSeqs {
 		return "max_active"
 	}

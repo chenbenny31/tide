@@ -5,9 +5,8 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-
 	"tide/internal/api"
+	"tide/internal/obs"
 )
 
 // Handler serves the scheduler HTTP API (§7).
@@ -20,7 +19,7 @@ func (s *Scheduler) Handler() http.Handler {
 	mux.HandleFunc("GET "+api.PathHealth, func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok"))
 	})
-	mux.Handle("GET "+api.PathMetrics, promhttp.HandlerFor(s.reg, promhttp.HandlerOpts{}))
+	mux.Handle("GET "+api.PathMetrics, obs.MetricsHandler(s.reg))
 	return mux
 }
 
