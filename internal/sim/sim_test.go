@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -77,6 +79,15 @@ func wantCode(t *testing.T, err error, code api.ErrorCode) {
 	t.Helper()
 	if api.CodeOf(err) != code {
 		t.Fatalf("err = %v, want code %s", err, code)
+	}
+}
+
+// wantPrefix checks the reason prefix the agent reads from a capacity error.
+func wantPrefix(t *testing.T, err error, prefix string) {
+	t.Helper()
+	var ae *api.Error
+	if !errors.As(err, &ae) || !strings.HasPrefix(ae.Message, prefix) {
+		t.Fatalf("err = %v, want message starting with %q", err, prefix)
 	}
 }
 
@@ -212,6 +223,7 @@ func TestSimRejectsAtMaxActive(t *testing.T) {
 	}
 	_, err := e.Admit(api.GenerateRequest{RequestID: "x", InputTokens: 10, OutputTokens: 1})
 	wantCode(t, err, api.ErrCapacity)
+	wantPrefix(t, err, "max_active:")
 	if st := e.Stats(); st.Active != 4 {
 		t.Fatalf("active = %d, want 4", st.Active)
 	}
@@ -229,6 +241,7 @@ func TestSimRejectsOnKVBudget(t *testing.T) {
 	// 10240 + 2048 = 12288 fits exactly; one token more does not.
 	_, err := e.Admit(api.GenerateRequest{RequestID: "x", InputTokens: 1025, OutputTokens: 1})
 	wantCode(t, err, api.ErrCapacity)
+	wantPrefix(t, err, "kv_budget:")
 	s, err := e.Admit(api.GenerateRequest{RequestID: "y", InputTokens: 1024, OutputTokens: 1})
 	if err != nil {
 		t.Fatalf("exact fit rejected: %v", err)
@@ -300,6 +313,7 @@ func TestSimStopSendsStreamBroken(t *testing.T) {
 	}
 	_, err := e.Admit(api.GenerateRequest{RequestID: "x", InputTokens: 1, OutputTokens: 1})
 	wantCode(t, err, api.ErrCapacity)
+	wantPrefix(t, err, "stopped:")
 }
 
 func TestSimAdmitValidation(t *testing.T) {

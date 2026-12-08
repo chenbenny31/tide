@@ -1,124 +1,140 @@
 // Command gateway runs TIDE's request router (design doc §10).
 //
-//	gateway --config config/tide.local.yaml [--policy random|least_inflight]
-//	        [--static-catalog catalog.json] [--listen :8080] [--log-level info]
+//	gateway -config config/tide.local.yaml [-policy random|least_inflight]
+//	        [-seed n] [-static-catalog catalog.json] [-listen :8080] [-log-level info]
 //
-// --static-catalog loads a fixed api.CatalogResponse and disables the catalog
+// -seed overrides gateway.seed; run scripts pass 42 + rep (§12) so that each
+// repetition of a random-routing run makes different choices.
+// -static-catalog loads a fixed api.CatalogResponse and disables the catalog
 // refresher; it is for running against agents before the schedulers work.
 package main
 
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
-	"log/slog"
+	"io"
 	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"tide/internal/api"
 	"tide/internal/config"
 	"tide/internal/gateway"
+	"tide/internal/obs"
 )
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "gateway:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	cfgPath := flag.String("config", "config/tide.local.yaml", "config file")
-	policy := flag.String("policy", "", "routing policy, overrides gateway.policy (random | least_inflight)")
-	static := flag.String("static-catalog", "", "JSON CatalogResponse to route with instead of the live catalog")
-	listen := flag.String("listen", "", "listen address (default: the port of cluster.gateway.http on all interfaces)")
-	level := flag.String("log-level", "info", "debug | info | warn | error")
-	flag.Parse()
+// options are the parsed command-line flags.
+type options struct {
+	config        string
+	policy        string
+	seed          int64
+	seedSet       bool // -seed given; 0 is a valid seed, so presence is tracked separately
+	staticCatalog string
+	listen        string
+	logLevel      string
+}
 
-	cfg, err := config.Load(*cfgPath)
+func parseArgs(args []string, stderr io.Writer) (options, error) {
+	var o options
+	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.StringVar(&o.config, "config", "config/tide.local.yaml", "config file")
+	fs.StringVar(&o.policy, "policy", "", "routing policy, overrides gateway.policy (random | least_inflight)")
+	fs.Int64Var(&o.seed, "seed", 0, "routing RNG seed, overrides gateway.seed")
+	fs.StringVar(&o.staticCatalog, "static-catalog", "", "JSON CatalogResponse to route with instead of the live catalog")
+	fs.StringVar(&o.listen, "listen", "", "listen address (default: the port of cluster.gateway.http on all interfaces)")
+	fs.StringVar(&o.logLevel, "log-level", "info", "debug | info | warn | error")
+	if err := fs.Parse(args); err != nil {
+		return o, err
+	}
+	if fs.NArg() > 0 {
+		return o, fmt.Errorf("unexpected arguments %q", fs.Args())
+	}
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "seed" {
+			o.seedSet = true
+		}
+	})
+	if o.policy != "" && o.policy != api.PolicyRandom && o.policy != api.PolicyLeastInflight {
+		return o, fmt.Errorf("-policy %q: want %s or %s", o.policy, api.PolicyRandom, api.PolicyLeastInflight)
+	}
+	return o, nil
+}
+
+// apply writes the flag overrides into the gateway section of cfg.
+func (o options) apply(cfg *config.Config) {
+	if o.policy != "" {
+		cfg.Gateway.Policy = o.policy
+	}
+	if o.seedSet {
+		cfg.Gateway.Seed = o.seed
+	}
+}
+
+// listenAddr is -listen, or the port of cluster.gateway.http on all interfaces.
+func (o options) listenAddr(cfg config.Config) (string, error) {
+	if o.listen != "" {
+		return o.listen, nil
+	}
+	_, port, err := net.SplitHostPort(cfg.Cluster.Gateway.HTTP)
+	if err != nil {
+		return "", fmt.Errorf("cluster.gateway.http %q: %w", cfg.Cluster.Gateway.HTTP, err)
+	}
+	return ":" + port, nil
+}
+
+func run(args []string) error {
+	o, err := parseArgs(args, os.Stderr)
 	if err != nil {
 		return err
 	}
-	if *policy != "" {
-		if *policy != api.PolicyRandom && *policy != api.PolicyLeastInflight {
-			return fmt.Errorf("--policy %q: want %s or %s", *policy, api.PolicyRandom, api.PolicyLeastInflight)
-		}
-		cfg.Gateway.Policy = *policy
+	cfg, err := config.Load(o.config)
+	if err != nil {
+		return err
 	}
-	addr := *listen
-	if addr == "" {
-		_, port, err := net.SplitHostPort(cfg.Cluster.Gateway.HTTP)
-		if err != nil {
-			return fmt.Errorf("cluster.gateway.http %q: %w", cfg.Cluster.Gateway.HTTP, err)
-		}
-		addr = ":" + port
+	o.apply(&cfg)
+	addr, err := o.listenAddr(cfg)
+	if err != nil {
+		return err
 	}
 
-	log := newLogger(*level)
+	log := obs.NewLogger(os.Stdout, obs.RoleGateway, "gateway", obs.ParseLevel(o.logLevel))
 	g := gateway.New(cfg, log)
-	if *static != "" {
-		cat, err := loadCatalog(*static)
+	if o.staticCatalog != "" {
+		cat, err := loadCatalog(o.staticCatalog)
 		if err != nil {
 			return err
 		}
 		g.UseStaticCatalog(cat)
-		log.Info("static_catalog_loaded", "file", *static, "replicas", len(cat.Replicas))
+		log.Info("static_catalog_loaded", "file", o.staticCatalog, "replicas", len(cat.Replicas))
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: g.Handler(), ReadHeaderTimeout: 5 * time.Second}
-	errc := make(chan error, 2)
-	go func() { errc <- srv.Serve(ln) }()
-	go func() { errc <- g.Run(ctx) }()
-	log.Info("gateway_started", "listen", ln.Addr().String(), "policy", g.Policy(),
-		"static", *static != "", "seed", cfg.Gateway.Seed)
-
-	select {
-	case <-ctx.Done():
-	case err := <-errc:
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return err
+	go func() {
+		if err := g.Run(ctx); err != nil {
+			log.Error("catalog_refresher_stopped", "error", err.Error())
 		}
-	}
-	shutdown, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	_ = srv.Shutdown(shutdown)
+	}()
+	log.Info("gateway_started", "listen", ln.Addr().String(), "policy", g.Policy(),
+		"seed", cfg.Gateway.Seed, "static", o.staticCatalog != "")
+	err = obs.ServeListener(ctx, ln, g.Handler()) // returns nil on SIGTERM / SIGINT
 	log.Info("gateway_stopped")
-	return nil
-}
-
-// newLogger writes JSON lines to stdout with the same base fields as
-// obs.NewLogger on ws3/bench-deploy ("role", "id", RFC 3339 UTC time).
-//
-// SPEC-GAP(§13): internal/obs is not on main yet; switch to obs.NewLogger once
-// WS3 merges.
-func newLogger(level string) *slog.Logger {
-	var l slog.Level
-	if err := l.UnmarshalText([]byte(level)); err != nil {
-		l = slog.LevelInfo
-	}
-	h := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: l,
-		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
-			if len(groups) == 0 && a.Key == slog.TimeKey && a.Value.Kind() == slog.KindTime {
-				a.Value = slog.StringValue(a.Value.Time().UTC().Format(time.RFC3339Nano))
-			}
-			return a
-		},
-	})
-	return slog.New(h).With("role", "gateway", "id", "gateway")
+	return err
 }
 
 func loadCatalog(path string) (api.CatalogResponse, error) {
