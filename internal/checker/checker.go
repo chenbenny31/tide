@@ -78,6 +78,9 @@ func (c *Checker) Observe(wallMs int64, scheduler string, st *api.StateResponse,
 		}
 	}
 	if st == nil {
+		// Down. Forget its generations: after a restart it may serve its
+		// snapshot for a moment before replaying the log tail.
+		delete(c.maxGen, scheduler)
 		return l
 	}
 	l.Up = true

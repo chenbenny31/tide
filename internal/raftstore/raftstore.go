@@ -232,9 +232,6 @@ func (s *Store) LeaderCh() <-chan bool { return s.notifyCh }
 
 func (s *Store) Close() error {
 	err := s.raft.Shutdown().Error()
-	if c, ok := s.transport.(io.Closer); ok {
-		c.Close()
-	}
 	s.closeAll()
 	return err
 }
@@ -287,7 +284,13 @@ func (s *Store) info(applied uint64) api.RaftInfo {
 	}
 }
 
+// closeAll closes the transport (frees the raft port) and the bolt store.
+// It also runs when New fails part way.
 func (s *Store) closeAll() {
+	if c, ok := s.transport.(io.Closer); ok {
+		c.Close()
+	}
+	s.transport = nil
 	for _, c := range s.closers {
 		c.Close()
 	}

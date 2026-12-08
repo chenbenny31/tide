@@ -258,9 +258,12 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 	if err := g.Restore(rc); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := g.copyState()
+	got, applied := g.copyState()
 	if !sameJSON(got, want) {
 		t.Fatalf("restored state differs:\n got  %+v\n want %+v", got, want)
+	}
+	if _, wantApplied := s.fsm.copyState(); applied == 0 || applied != wantApplied {
+		t.Fatalf("restored applied index = %d, want %d", applied, wantApplied)
 	}
 }
 

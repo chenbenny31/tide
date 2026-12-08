@@ -40,10 +40,17 @@ func (f *fsm) copyState() (api.ClusterState, uint64) {
 	return f.st.Clone(), f.applied
 }
 
+// snapshotData is what a snapshot holds: the state and the index it was taken at,
+// so AppliedIndex is right again after a restart from a snapshot.
+type snapshotData struct {
+	Applied uint64           `json:"applied"`
+	State   api.ClusterState `json:"state"`
+}
+
 // Snapshot saves the whole ClusterState as JSON so Raft can trim old log entries.
 func (f *fsm) Snapshot() (raft.FSMSnapshot, error) {
-	st, _ := f.copyState()
-	data, err := json.Marshal(st)
+	st, applied := f.copyState()
+	data, err := json.Marshal(snapshotData{Applied: applied, State: st})
 	if err != nil {
 		return nil, err
 	}
@@ -53,10 +60,11 @@ func (f *fsm) Snapshot() (raft.FSMSnapshot, error) {
 // Restore replaces the state with one saved by Snapshot.
 func (f *fsm) Restore(rc io.ReadCloser) error {
 	defer rc.Close()
-	st := api.NewClusterState()
-	if err := json.NewDecoder(rc).Decode(&st); err != nil {
+	d := snapshotData{State: api.NewClusterState()}
+	if err := json.NewDecoder(rc).Decode(&d); err != nil {
 		return err
 	}
+	st := d.State
 	// JSON "null" would leave a map nil; keep them usable.
 	if st.Nodes == nil {
 		st.Nodes = map[string]api.Node{}
@@ -69,6 +77,7 @@ func (f *fsm) Restore(rc io.ReadCloser) error {
 	}
 	f.mu.Lock()
 	f.st = st
+	f.applied = d.Applied
 	f.mu.Unlock()
 	return nil
 }

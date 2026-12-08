@@ -10,8 +10,11 @@
 #                        aws:   ssh to the host, then docker kill tide
 #   --events FILE        append {"event","kind","target","wall_ts"} to FILE (default: $TIDE_EVENTS, if set)
 #
-# The LAST line of stdout is the event time in unix ms, taken right before the
-# kill on this host's clock. scripts/run_matrix.sh reads it as fault_unix_ms.
+# The LAST line of stdout is the event time in unix ms on this host's clock.
+# For a kill it is taken right AFTER the kill command returns, when the process
+# is surely gone (docker compose / ssh take a few hundred ms to deliver the
+# signal, and the old leader can still answer polls in that window).
+# scripts/run_matrix.sh reads it as fault_unix_ms.
 #
 # kill_leader.sh, kill_agent.sh and restart.sh (§12) are short wrappers around this.
 #
@@ -36,7 +39,7 @@ set -- ${args[@]+"${args[@]}"}
 kind=${1:-}
 who=${2:-}
 
-usage() { sed -n '2,13p' "$0" >&2; exit 2; }
+usage() { sed -n '2,12p' "$0" >&2; exit 2; }
 [ -n "$kind" ] || usage
 case "$TARGET" in local|aws) ;; *) echo "--target must be local or aws" >&2; exit 2 ;; esac
 
@@ -97,12 +100,12 @@ case "$kind" in
   *) usage ;;
 esac
 
-t=$(now_ms)
 if [ "$TARGET" = local ]; then
   docker compose kill -s SIGKILL "$(service_of "$who")" >/dev/null
 else
   ssh_host "$(ip_of "$who")" sudo docker kill -s KILL tide >/dev/null
 fi
+t=$(now_ms)  # after the kill returned, see the header
 record kill "$kind" "$who" "$t"
 echo "killed $kind $who" >&2
 echo "$t"

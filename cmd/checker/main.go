@@ -92,7 +92,10 @@ func runRecord(cfgPath, out string, interval, duration time.Duration) (int, erro
 	w := bufio.NewWriter(f)
 	enc := json.NewEncoder(w)
 
-	client := &http.Client{Timeout: interval}
+	// Longer than the poll interval: a /v1/catalog on a busy leader
+	// (VerifyLeader + Barrier) can take more than 100 ms. A slow poll only
+	// delays the next tick.
+	client := &http.Client{Timeout: time.Second}
 	chk := checker.New()
 	polls, violations := 0, 0
 	tick := time.NewTicker(interval)

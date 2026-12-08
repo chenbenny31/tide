@@ -16,7 +16,9 @@ type Recovery struct {
 	Target string `json:"target"`
 	KillMs int64  `json:"kill_ms"`
 
-	// Leader kill: first successful GET /v1/catalog from any scheduler after the kill.
+	// Leader kill: first successful GET /v1/catalog after the kill from a
+	// scheduler other than the killed one (the old leader may still answer a
+	// poll or two before the signal lands).
 	CatalogRecoveryS *float64 `json:"catalog_recovery_s"`
 	// Agent kill: first catalog after the kill that no longer lists a replica on
 	// the dead node (the end of the gap).
@@ -42,7 +44,7 @@ func Analyze(lines []Line, kill Event, replicas int) Recovery {
 		}
 		switch kill.Kind {
 		case "leader":
-			if r.CatalogRecoveryS == nil {
+			if r.CatalogRecoveryS == nil && l.Scheduler != kill.Target {
 				r.CatalogRecoveryS = since(l.WallMs)
 			}
 		case "agent":

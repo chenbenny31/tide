@@ -109,6 +109,31 @@ func TestRecoveryLeaderKill(t *testing.T) {
 	}
 }
 
+// The killed leader answers one more poll after wall_ts; that must not count.
+func TestRecoveryLeaderKillOldLeaderAnswersLate(t *testing.T) {
+	r := Analyze(readLines(t, "testdata/leader_kill_late.checker.jsonl"),
+		Event{Event: "kill", Kind: "leader", Target: "s1", WallTs: 10000}, 2)
+	if r.CatalogRecoveryS == nil || *r.CatalogRecoveryS != 2.4 {
+		t.Fatalf("catalog recovery = %v, want 2.4", deref(r.CatalogRecoveryS))
+	}
+}
+
+// After a scheduler was down, a lower generation is not a violation (it may
+// serve its snapshot before replaying the log tail).
+func TestGenerationResetAfterDown(t *testing.T) {
+	c := New()
+	c.Observe(1, "s2", resp("s2", "follower", 2, goodState()), nil)
+	c.Observe(2, "s2", nil, nil) // killed
+	st := goodState()
+	r := st.Replicas["r-0001"]
+	r.Generation, r.Status = 0, api.ReplicaPending
+	st.Replicas["r-0001"] = r
+	delete(st.Bindings, "r-0001")
+	if l := c.Observe(3, "s2", resp("s2", "follower", 2, st), nil); len(l.Cross) != 0 {
+		t.Fatalf("cross: %v", l.Cross)
+	}
+}
+
 func TestRecoveryAgentKill(t *testing.T) {
 	r := Analyze(readLines(t, "testdata/agent_kill.checker.jsonl"),
 		Event{Event: "kill", Kind: "agent", Target: "node-a", WallTs: 1000}, 2)
