@@ -1,0 +1,6 @@
+run_id,experiment,policy,replicas,rate_name,fault,rep,seed,rate,measured,ok,rejected,failed,rejection_rate,goodput_rps,ttft_p50_ms,ttft_p95_ms,itl_p50_ms,gap_failures,failed_by_code,fault_to_last_gap_failure_s,max_send_lag_ms
+pilot-random-r2-0.0625-none-rep0,pilot,random,2,0.0625,none,0,42,0.0625,350,337,13,0,0.0371429,0.311626,96.229,269.351,25.487,0,{},nan,69
+pilot-random-r2-0.125-none-rep0,pilot,random,2,0.125,none,0,42,0.125,350,296,54,0,0.154286,0.547426,105.356,269.322,27.699,0,{},nan,2
+pilot-random-r2-0.25-none-rep0,pilot,random,2,0.25,none,0,42,0.25,350,193,157,0,0.448571,0.713874,106.303,276.241,28.736,0,{},nan,2
+pilot-random-r2-0.5-none-rep0,pilot,random,2,0.5,none,0,42,0.5,350,120,230,0,0.657143,0.887718,105.877,285.956,29.5635,0,{},nan,2
+pilot-random-r2-1-none-rep0,pilot,random,2,1,none,0,42,1,350,64,286,0,0.817143,0.9469,103.468,281.839,28.9845,0,{},nan,92
