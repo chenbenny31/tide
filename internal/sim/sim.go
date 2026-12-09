@@ -48,8 +48,9 @@ type Engine struct {
 	mu       sync.Mutex
 	joining  []*sequence
 	active   []*sequence
-	live     int // admitted, not yet finished or cancelled
-	reserved int // KV tokens reserved by live sequences
+	iter     []*sequence // J: taken from joining for the iteration in progress
+	live     int         // admitted, not yet finished or cancelled
+	reserved int         // KV tokens reserved by live sequences
 	stopped  bool
 }
 
@@ -158,13 +159,13 @@ func (e *Engine) Stop() {
 		return
 	}
 	e.stopped = true
-	for _, s := range append(e.active, e.joining...) {
+	for _, s := range append(append(e.active, e.joining...), e.iter...) {
 		if !s.closed {
 			s.ch <- api.SimEvent{Kind: api.EventError, Code: api.ErrStreamBroken}
 			s.closeLocked()
 		}
 	}
-	e.active, e.joining = nil, nil
+	e.active, e.joining, e.iter = nil, nil, nil
 	close(e.stop)
 	e.mu.Unlock()
 	<-e.done
@@ -216,6 +217,7 @@ func (e *Engine) loop() {
 		}
 		joined := liveOnly(e.joining)
 		e.joining = nil
+		e.iter = joined // J: live for Stop until the iteration ends
 		e.active = liveOnly(e.active)
 		if len(joined) == 0 && len(e.active) == 0 {
 			e.mu.Unlock()
@@ -261,6 +263,7 @@ func (e *Engine) loop() {
 		}
 		// 5. Sequences admitted during the sleep are still in e.joining for the next round.
 		e.active = next
+		e.iter = nil
 		e.mu.Unlock()
 	}
 }
