@@ -47,4 +47,4 @@ bench:
   trace_window: "data/window.csv"
   warmup_requests: 50
   drain_timeout_s: 60
-  rate_e1: 0                        # [pilot]
+  rate_e1: 0.125                    # [pilot] local pilot, docs/pilot-local

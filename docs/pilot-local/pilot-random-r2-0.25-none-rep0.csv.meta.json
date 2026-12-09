@@ -1,0 +1,32 @@
+{
+  "run_id": "pilot-random-r2-0.25-none-rep0",
+  "trace": "data/window.csv",
+  "gateway": "http://127.0.0.1:8080",
+  "rate": 0.25,
+  "requests": 400,
+  "warmup": 50,
+  "start_unix_ms": 1796841851480,
+  "end_unix_ms": 1796842157603,
+  "span_s": 296.524,
+  "labels": {
+    "experiment": "pilot",
+    "fault": "none",
+    "policy": "random",
+    "rate_name": "0.25",
+    "rep": "0",
+    "replicas": "2",
+    "seed": "42"
+  },
+  "summary": {
+    "measured": 350,
+    "ok": 193,
+    "rejected": 157,
+    "failed": 0,
+    "rejection_rate": 0.44857142857142857,
+    "goodput_rps": 0.7138735593069878,
+    "ttft_p50_ms": 106.303411,
+    "ttft_p95_ms": 276.2414015999999,
+    "failed_by_code": {},
+    "max_send_lag_ms": 2.223384000000106
+  }
+}
