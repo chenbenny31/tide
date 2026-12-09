@@ -39,7 +39,7 @@ Open items for the Friday sync:
 
 1. `compose.yaml` and `deploy/aws/tidectl.sh` start the gateway with `-seed`, but `cmd/gateway` has no such flag yet, so the gateway exits at start. WS4 adds `-seed` (overriding `gateway.seed`).
 2. v1.1 limits E3 to requests scheduled in the first 240 s; `scripts/run_matrix.sh` replays the whole window (about 593 s at r = 0.125). Decide which one E3 uses.
-3. `analysis/model.py` (the offline model) is not in the repo yet; WS3 commits it so §12 can be reproduced.
+3. Resolved (Dec 9): `analysis/model.py` is in the repo, and `analysis/predict.py` writes `analysis/predictions.json` from it.
 4. WS2 has no branch yet: `internal/state`, `internal/memstore`, `internal/raftstore`, `cmd/checker` and `scripts/fault.sh` are all open, and `cmd/scheduler` waits for a store.
 
 **Changes from v1.0 (in v1.1)**
@@ -1002,7 +1002,9 @@ Sanity bound for the leader kill: a follower starts an election 1–2 s after th
 
 ### Predicted results (`analysis/model.py`)
 
-`analysis/model.py` is a discrete-event model of §9 (admission, iteration loop, cost model), §10 (the two policies, no retry) and the agent-kill timeline above. It has no network, no Raft and no HTTP. Run it with `python3 analysis/model.py data/window.csv`; it prints the numbers in the table below. It was re-run on Dec 7 on WS3's window with seeds 43, 44, 45. Numbers are median \[min–max\] over the three seeds; `analysis/predictions.json` holds the same numbers for the analysis tables.
+`analysis/model.py` is a discrete-event model of §9 (admission, iteration loop, cost model), §10 (the two policies, no retry) and the agent-kill timeline above. It has no network, no Raft and no HTTP. Run it with `python3 analysis/model.py data/window.csv`; it prints the numbers in the table below. It was re-run on Dec 7 on WS3's window with seeds 43, 44, 45. Numbers are median \[min–max\] over the three seeds.
+
+**Compare with a range, not one seed.** The gateway's `random` draws from Go's RNG and the model from Python's, so "seed 42" routes requests differently in the two, and one model seed is not a prediction for one system run. At r = 0.25 the model's seed 42 gives 38.9% while 20 seeds range 38.9–43.7%. `analysis/predict.py` therefore runs the model over 20 seeds (42–61) for every configuration in `scripts/run_matrix.sh`, with E3's agent kill at `FAULT_AT_S` = 120 s, and writes the median and \[min, max\] of each metric to `analysis/predictions.json`. `analysis/summarize.py` prints that range next to the measured median and marks it "in range" or "outside". Rerun `python3 analysis/predict.py` whenever the window, `rate_e1` or the model changes.
 
 | Run | Prediction |
 | --- | --- |

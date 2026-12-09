@@ -183,6 +183,30 @@ def prediction_for(key, preds):
     return None
 
 
+def measured_median(rs, key):
+    # rejection_rate is a fraction in runs and a percentage in predictions.json
+    scale = 100 if key == "rejection_rate" else 1
+    vals = [r[key] * scale for r in rs if isinstance(r.get(key), (int, float)) and not math.isnan(r[key])]
+    return statistics.median(vals) if vals else None
+
+
+def format_prediction(p, rs):
+    """One cell: "name median [min, max] in range|outside" for model ranges, "name=value" otherwise."""
+    if not p:
+        return ""
+    parts = []
+    for name, v in p["values"].items():
+        if not isinstance(v, dict):
+            parts.append(f"{name}={v}")
+            continue
+        text = f"{name} {v['median']} [{v['min']}, {v['max']}]"
+        got = measured_median(rs, name) if rs and name in rs[0] else None
+        if got is not None:
+            text += " in range" if v["min"] <= got <= v["max"] else " outside"
+        parts.append(text)
+    return "; ".join(parts)
+
+
 def write_table(runs, path):
     preds = load_predictions()
     lines = ["| " + " | ".join(GROUP_KEYS) + " | runs | rejection rate | goodput (rps) | TTFT p50 ms | TTFT p95 ms "
@@ -190,7 +214,7 @@ def write_table(runs, path):
              "|" + "---|" * (len(GROUP_KEYS) + 7)]
     for key, rs in sorted(group(runs).items()):
         p = prediction_for(key, preds)
-        pred = "; ".join(f"{k}={v}" for k, v in p["values"].items()) if p else ""
+        pred = format_prediction(p, rs)
         lines.append("| " + " | ".join(str(k) for k in key) + f" | {len(rs)} | "
                      + med_range([r["rejection_rate"] * 100 for r in rs], "{:.1f}%") + " | "
                      + med_range([r["goodput_rps"] for r in rs], "{:.2f}") + " | "
@@ -198,7 +222,9 @@ def write_table(runs, path):
                      + med_range([r["ttft_p95_ms"] for r in rs], "{:.0f}") + " | "
                      + med_range([r["gap_failures"] for r in rs], "{:.0f}") + f" | {pred} |")
     with open(path, "w") as f:
-        f.write("Median over reps, [min, max] in brackets. Warmup requests excluded unless noted.\n\n")
+        f.write("Median over reps, [min, max] in brackets. Warmup requests excluded unless noted.\n"
+                "Model predictions are the median [min, max] over model seeds (analysis/predict.py); "
+                "\"in range\" means the measured median falls inside.\n\n")
         f.write("\n".join(lines) + "\n")
 
 
