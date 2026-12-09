@@ -15,8 +15,17 @@
 Each run counts 350 requests: the 400-request window minus 50 warmup requests. No run had a failed request (5xx or broken stream), and the largest send lag was 92 ms.
 
 - **Rule.** 15.4% is the rate closest to 20%: 4.6 points away. The next closest is 3.7%, 16.3 points away. This matches the model's pick, so §12 asks for no investigation.
-- **Near-M1 check.** At r = 0.125 the run is 1.4 points from the model's 14.0%, inside M1's 3-point bound. M1 itself uses `-static-catalog`, and this run used the live catalog, so it is close to the M1 check but not the same run.
 - **Largest gap from the model.** At r = 0.25 the run is 6.0 points above the model. Every other rate is within 1.4 points. This is worth a sentence in the report.
+
+## M1 check: passes
+
+M1 (DESIGN.md §15) replays the whole window at r = 0.125, with `random`, seed 42 and a static catalog. It needs a 429 rate within 3 points of the model's 14.0%. The run gives **15.4%**, 1.4 points above the model.
+
+- The schedulers placed the 2 replicas first. The leader's catalog was saved to `m1/static-catalog.json`, and the gateway was restarted with `-static-catalog` pointing at it.
+- The gateway log shows one `static_catalog_loaded` and no catalog refresh, so routing never read the live catalog.
+- 375 of 400 requests got the same status and the same replica as in the pilot run at 0.125. The total 429 count, 54, is the same.
+
+Files are in `m1/`.
 
 ## How it was run
 

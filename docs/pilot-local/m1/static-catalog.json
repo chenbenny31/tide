@@ -1,0 +1,1 @@
+{"term":2,"index":22,"replicas":[{"replica_id":"r-0001","node_id":"node-a","addr":"127.0.0.1:8201","generation":1},{"replica_id":"r-0002","node_id":"node-b","addr":"127.0.0.1:8202","generation":1}]}
