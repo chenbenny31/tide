@@ -32,6 +32,8 @@ import sys
 
 GAP_CODES = {"upstream_unreachable", "stream_broken", "unknown_replica", "stale_generation"}
 GROUP_KEYS = ["experiment", "policy", "replicas", "rate_name", "fault"]
+# From `checker -analyze` (E3), which run_matrix.sh writes to <run>.recovery.json.
+RECOVERY_KEYS = ["catalog_recovery_s", "gap_s", "replica_recovery_s", "violations"]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -132,7 +134,7 @@ def summarize_run(meta, rows, include_warmup=False):
 RUN_COLUMNS = ["run_id"] + GROUP_KEYS + ["rep", "seed", "rate", "measured", "ok", "rejected", "failed",
                                          "rejection_rate", "goodput_rps", "ttft_p50_ms", "ttft_p95_ms",
                                          "itl_p50_ms", "gap_failures", "failed_by_code",
-                                         "fault_to_last_gap_failure_s", "max_send_lag_ms"]
+                                         "fault_to_last_gap_failure_s", "max_send_lag_ms"] + RECOVERY_KEYS
 
 
 def load_all(results_dir, include_warmup=False):
@@ -145,8 +147,19 @@ def load_all(results_dir, include_warmup=False):
             print(f"skip empty {path}", file=sys.stderr)
             continue
         meta.setdefault("run_id", os.path.basename(path)[:-4])
-        runs.append(summarize_run(meta, rows, include_warmup))
+        run = summarize_run(meta, rows, include_warmup)
+        run.update(load_recovery(path[:-len(".csv")] + ".recovery.json"))
+        runs.append(run)
     return runs
+
+
+def load_recovery(path):
+    """Recovery times and violation count from the checker, or {} if the run has none."""
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        r = json.load(f)
+    return {k: (float("nan") if r.get(k) is None else r[k]) for k in RECOVERY_KEYS}
 
 
 def group(runs):
@@ -190,12 +203,14 @@ def measured_median(rs, key):
     return statistics.median(vals) if vals else None
 
 
-def format_prediction(p, rs):
+def format_prediction(p, rs, recovery=False):
     """One cell: "name median [min, max] in range|outside" for model ranges, "name=value" otherwise."""
     if not p:
         return ""
     parts = []
     for name, v in p["values"].items():
+        if (name in RECOVERY_KEYS) != recovery:
+            continue  # recovery times go in the E3 recovery table, everything else in the main one
         if not isinstance(v, dict):
             parts.append(f"{name}={v}")
             continue
@@ -226,6 +241,29 @@ def write_table(runs, path):
                 "Model predictions are the median [min, max] over model seeds (analysis/predict.py); "
                 "\"in range\" means the measured median falls inside.\n\n")
         f.write("\n".join(lines) + "\n")
+        e3 = recovery_table(runs, preds)
+        if e3:
+            f.write("\nE3 recovery from the checker timeline, seconds from the kill. "
+                    "catalog = the new leader serves the catalog again; gap = the catalog drops the dead replica; "
+                    "replica = a replacement replica is ready.\n\n" + "\n".join(e3) + "\n")
+
+
+def recovery_table(runs, preds):
+    runs = [r for r in runs if "violations" in r]
+    if not runs:
+        return []
+    lines = ["| fault | policy | runs | catalog recovery s | gap s | replica recovery s | violations "
+             "| last gap failure s | model prediction |", "|" + "---|" * 9]
+    for key, rs in sorted(group(runs).items()):
+        k = dict(zip(GROUP_KEYS, key))
+        lines.append(f"| {k['fault']} | {k['policy']} | {len(rs)} | "
+                     + med_range([r["catalog_recovery_s"] for r in rs], "{:.2f}") + " | "
+                     + med_range([r["gap_s"] for r in rs], "{:.1f}") + " | "
+                     + med_range([r["replica_recovery_s"] for r in rs], "{:.1f}") + " | "
+                     + str(sum(r["violations"] for r in rs if not math.isnan(r["violations"]))) + " | "
+                     + med_range([r["fault_to_last_gap_failure_s"] for r in rs], "{:.1f}") + " | "
+                     + format_prediction(prediction_for(key, preds), rs, recovery=True) + " |")
+    return lines
 
 
 def main():

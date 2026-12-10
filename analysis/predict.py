@@ -13,8 +13,12 @@ over the span of scheduled send times, linear-interpolation percentiles, and gap
 failures = failed with upstream_unreachable (model: upstream_502) or stream_broken
 (model: stream_error).
 
+E3 replays only the requests scheduled in the first --e3-limit seconds and kills node-a
+--fault-at seconds in, the same as scripts/run_matrix.sh e3.
+
 Usage:  python3 analysis/predict.py [--window data/window.csv] [--rate 0.125]
-                                    [--seeds 20] [--fault-at 120] [--out analysis/predictions.json]
+                                    [--seeds 20] [--fault-at 60] [--e3-limit 240]
+                                    [--out analysis/predictions.json]
 """
 import argparse
 import json
@@ -50,18 +54,19 @@ def spread(values, digits):
     return {"median": r(statistics.median(values)), "min": r(min(values)), "max": r(max(values))}
 
 
-def predict(window, rate, policy, replicas, seeds, keys, kill_at=None):
+def predict(window, rate, policy, replicas, seeds, keys, kill_at=None, limit_s=None):
     per_seed = []
     extra = []
     for seed in seeds:
-        rows, info = model.run(window, rate, policy, replicas, seed, kill_at=kill_at)
+        rows, info = model.run(window, rate, policy, replicas, seed, limit_s=limit_s, kill_at=kill_at)
         per_seed.append(run_metrics(rows))
         if kill_at is not None:
             extra.append(info["replica_ready_s"])
     digits = {"rejection_rate": 1, "goodput_rps": 3, "ttft_p50_ms": 0, "ttft_p95_ms": 0, "gap_failures": 0}
     values = {k: spread([s[k] for s in per_seed], digits[k]) for k in keys}
     if extra:
-        values["replica_ready_s"] = spread(extra, 1)
+        # same name as the checker's analysis, so summarize.py can compare them
+        values["replica_recovery_s"] = spread(extra, 1)
     return values
 
 
@@ -70,9 +75,13 @@ def main():
     ap.add_argument("--window", default=os.path.join(HERE, "..", "data", "window.csv"))
     ap.add_argument("--rate", type=float, default=0.125, help="bench.rate_e1")
     ap.add_argument("--seeds", type=int, default=20, help="model seeds 42 .. 42+n-1")
-    ap.add_argument("--fault-at", type=float, default=120, help="FAULT_AT_S in scripts/run_matrix.sh")
+    ap.add_argument("--fault-at", type=float, default=60, help="FAULT_AT_S in scripts/run_matrix.sh")
+    ap.add_argument("--step-scale", type=float, default=1.0,
+                    help="multiply the per-step cost (20 ms + 2 ms x batch) by this, for sensitivity checks")
+    ap.add_argument("--e3-limit", type=float, default=240, help="E3_LIMIT_S in scripts/run_matrix.sh")
     ap.add_argument("--out", default=os.path.join(HERE, "predictions.json"))
     args = ap.parse_args()
+    model.B0_MS, model.B1_MS = 20.0 * args.step_scale, 2.0 * args.step_scale
 
     window = model.load(args.window)
     seeds = range(model.BASE_SEED, model.BASE_SEED + args.seeds)
@@ -94,15 +103,16 @@ def main():
                 predict(window, r * mult, "least_inflight", n, seeds, ["rejection_rate", "goodput_rps"]))
     for policy in ("least_inflight", "random"):
         add({"experiment": "e3", "policy": policy, "fault": "agent"},
-            predict(window, r, policy, 2, seeds, ["rejection_rate", "gap_failures"], kill_at=args.fault_at))
+            predict(window, r, policy, 2, seeds, ["rejection_rate", "gap_failures"], kill_at=args.fault_at, limit_s=args.e3_limit))
     add({"experiment": "e3", "fault": "leader"},
-        {"new_leader_s": "1-2.5 (from Raft timeouts, not modelled)"})
+        {"catalog_recovery_s": "1-2.5 (from Raft timeouts, not modelled)"})
 
     doc = {
         "source": (f"analysis/predict.py: offline model on {os.path.relpath(args.window, os.path.join(HERE, '..'))}, "
                    f"median and [min, max] over model seeds {seeds.start}-{seeds.stop - 1}, "
-                   f"rate_e1 = {r}, E3 agent kill at {args.fault_at:g} s. rejection_rate is in percent. "
-                   "Model and gateway RNGs differ, so compare a measurement with the range, not with one seed."),
+                   f"rate_e1 = {r}, E3 replays the first {args.e3_limit:g} s and kills node-a at {args.fault_at:g} s. rejection_rate is in percent. "
+                   + (f"Step cost scaled by {args.step_scale:g}. " if args.step_scale != 1 else "")
+                   + "Model and gateway RNGs differ, so compare a measurement with the range, not with one seed."),
         "predictions": preds,
     }
     with open(args.out, "w") as f:

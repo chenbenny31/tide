@@ -1,5 +1,5 @@
 {
- "source": "analysis/predict.py: offline model on data/window.csv, median and [min, max] over model seeds 42-61, rate_e1 = 0.125, E3 agent kill at 120 s. rejection_rate is in percent. Model and gateway RNGs differ, so compare a measurement with the range, not with one seed.",
+ "source": "analysis/predict.py: offline model on data/window.csv, median and [min, max] over model seeds 42-61, rate_e1 = 0.125, E3 replays the first 240 s and kills node-a at 60 s. rejection_rate is in percent. Model and gateway RNGs differ, so compare a measurement with the range, not with one seed.",
  "predictions": [
   {
    "match": {
@@ -243,16 +243,16 @@
    },
    "values": {
     "rejection_rate": {
-     "median": 8.9,
-     "min": 8.6,
-     "max": 9.4
+     "median": 8.2,
+     "min": 7.4,
+     "max": 8.2
     },
     "gap_failures": {
-     "median": 4,
-     "min": 3,
-     "max": 5
+     "median": 8,
+     "min": 6,
+     "max": 9
     },
-    "replica_ready_s": {
+    "replica_recovery_s": {
      "median": 7.9,
      "min": 6.3,
      "max": 9.1
@@ -267,16 +267,16 @@
    },
    "values": {
     "rejection_rate": {
-     "median": 15.9,
-     "min": 14.3,
-     "max": 18.9
+     "median": 14.3,
+     "min": 9.8,
+     "max": 16.4
     },
     "gap_failures": {
-     "median": 4,
-     "min": 1,
-     "max": 6
+     "median": 6,
+     "min": 2,
+     "max": 9
     },
-    "replica_ready_s": {
+    "replica_recovery_s": {
      "median": 7.9,
      "min": 6.3,
      "max": 9.1
@@ -289,7 +289,7 @@
     "fault": "leader"
    },
    "values": {
-    "new_leader_s": "1-2.5 (from Raft timeouts, not modelled)"
+    "catalog_recovery_s": "1-2.5 (from Raft timeouts, not modelled)"
    }
   }
  ]

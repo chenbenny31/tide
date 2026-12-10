@@ -4,19 +4,29 @@ A replicated control plane and gateway for simulated LLM inference (CS6650 proje
 
 Three schedulers keep cluster state in Raft, two node agents host replicas, and a gateway routes requests to them. Replicas are simulated GPUs: they batch requests and stream tokens at the speed of a cost model. A replayer sends the Azure LLM Inference 2023 conversation trace at its original arrival times, and every request becomes one row of a CSV.
 
-This README covers the **bench, deploy and analysis tooling (WS3)** and what each workstream has to provide so the experiments can run. Details of the CSV and the metric definitions are in [`docs/ws3.md`](docs/ws3.md).
+The design is in [`DESIGN.md`](DESIGN.md) (v1.2). The CSV and the metric definitions are in [`docs/ws3.md`](docs/ws3.md).
+
+## Live demo
+
+```sh
+scripts/demo.sh --native     # no Docker: go build, then plain processes on localhost
+scripts/demo.sh              # the same on Docker Compose
+scripts/demo.sh down         # stop the cluster, whichever mode started it
+```
+
+It walks through nine steps and waits for Enter between them: Raft elects a leader, the leader places 2 replicas, one request streams through the gateway, trace load starts in the background, the leader is SIGKILLed (a new one takes over in about 1.5 s), agent `node-a` is SIGKILLed (its replica is back on `node-b` in about 7 s, with gap failures in between), the load results, both processes rejoin, and the cluster scales to 4 replicas. It takes about two minutes without pauses; `DEMO_AUTO=1` skips the pauses. `python3 scripts/demo_tool.py status` prints the cluster state at any time.
 
 ## Status
 
 | Piece | Owner | State |
 | --- | --- | --- |
 | `internal/api`, `internal/config` (frozen contract) | all | on `main` |
-| `cmd/scheduler`, `cmd/agent` | WS1 | in progress on `ws1/control-logic` |
-| Raft store, checker, fault script | WS2 | not started |
-| `cmd/gateway`, simulated replica, SSE | WS4 | not started |
-| Replayer, fake gateway, Docker Compose, Terraform, Prometheus, CloudWatch, analysis | WS3 | **this branch**, tested against the fake gateway |
-
-Until `cmd/scheduler`, `cmd/agent` and `cmd/gateway` exist, the full stack will not start. You can still run the whole bench pipeline against the fake gateway (see [Try it without the real stack](#try-it-without-the-real-stack)).
+| `cmd/scheduler`, `cmd/agent`, placement and reconcile | WS1 | on `main` |
+| Raft store, checker, fault script | WS2 | on `main` |
+| `cmd/gateway`, simulated replica, SSE | WS4 | on `main` |
+| Replayer, fake gateway, Docker Compose, Terraform, Prometheus, CloudWatch, analysis | WS3 | on `main` |
+| Pilot (M3), `rate_e1 = 0.125` | WS3, WS4 | done, [`docs/pilot-local/`](docs/pilot-local/) |
+| E1, E2, E3 (27 runs) | all | next |
 
 ## Layout
 
@@ -51,7 +61,7 @@ The bench tooling only talks to your process over HTTP and through command-line 
    gateway   -config config/tide.local.yaml -policy least_inflight -seed 42
    ```
 
-   Listen addresses come from the config file (`cluster.*`), not from flags. These flag names are a guess (`SPEC-GAP(§4)`). If you choose different ones, change them in `compose.yaml` and in `role_args` in `deploy/aws/tidectl.sh` in the same PR.
+   Listen addresses come from the config file (`cluster.*`), not from flags. The full flag list is in DESIGN.md §4.
 3. **Logs and metrics.** Use `internal/obs`:
 
    ```go
@@ -99,27 +109,30 @@ scripts/fault.sh leader <scheduler-id>   # e.g. s2, the current leader
 scripts/fault.sh agent  node-a
 ```
 
-The **last line of stdout must be the kill time in unix milliseconds**. The harness stores it as the label `fault_unix_ms`, and the analysis measures the gap from it. If the script is absent, the harness SIGKILLs the container itself (`docker compose kill` locally, `tidectl kill` on AWS).
+The **last line of stdout must be the kill time in unix milliseconds**. The harness stores it as the label `fault_unix_ms`, and the analysis measures the gap from it. The harness also passes `--target` and `--events <run>.events.jsonl`; the checker reads the events file to compute recovery times.
 
 ## Running experiments
 
 ### Laptop
 
 ```sh
-docker compose up -d --build                 # s1 s2 s3, agent-a agent-b, gateway, prometheus
-scripts/run_matrix.sh pilot                  # rates 0.0625 / 0.125 / 0.25 x the trace speed
-# pick the rate where rejections start, then:
-PILOT_RATE=0.125 scripts/run_matrix.sh e1    # 2 policies x 3 reps
-PILOT_RATE=0.125 scripts/run_matrix.sh e2    # 2 vs 4 replicas at 2x and 8x the pilot rate, 3 reps
-PILOT_RATE=0.125 scripts/run_matrix.sh e3    # leader kill, agent kill x policy, 3 reps
-PILOT_RATE=0.125 scripts/run_matrix.sh all   # all 27 runs
+docker compose build                         # or set TIDE_TARGET=native to skip Docker entirely
+scripts/run_matrix.sh pilot                  # rates 0.0625 / 0.125 / 0.25 / 0.5 / 1 x the trace speed
+scripts/run_matrix.sh e1                     # 2 policies x 3 reps, at bench.rate_e1 = 0.125
+scripts/run_matrix.sh e2                     # 2 vs 4 replicas at 2x and 8x the E1 rate, 3 reps
+scripts/run_matrix.sh e3                     # leader kill, agent kill x policy, 3 reps
+scripts/run_matrix.sh all                    # all 27 runs
+
+python3 analysis/predict.py                                  # only if the window, rate_e1 or the model changed
 
 python3 analysis/summarize.py results/<date>                 # runs.csv + table.md vs predictions
 pip install -r analysis/requirements.txt
 python3 analysis/figures.py results/<date>                   # PNGs in analysis/out/
 ```
 
-Prometheus is at http://localhost:9090. Each run starts from a fresh cluster: the harness tears it down, wipes the Raft volumes, waits for a leader, sets the replica count and waits for the catalog before replaying. Useful environment variables: `REPS` (default 3), `FAULT_AT_S` (default 120), `LIMIT` (send only the first N requests, for quick checks) and `RESULTS` (output directory).
+Prometheus is at http://localhost:9090 (Docker only). The run setup follows DESIGN.md §12: every E2 and E3 run and the first E1 run start from a fresh cluster (tear down, wipe the Raft data, wait for a leader, set the replica count, wait for the catalog, idle 10 s); between E1 runs only the gateway restarts with the next policy and seed. Seeds are 43, 44, 45 (`42 + rep`). E3 replays the first 240 s of the schedule, kills at t = 60 s, and writes the checker timeline and `<run>.recovery.json` next to the CSV.
+
+`TIDE_TARGET=native` runs the same matrix as plain processes through `scripts/native.sh` (logs in `.native/logs/`). Useful environment variables: `REPS` (default 3), `FAULT_AT_S` (default 60), `E3_LIMIT_S` (default 240), `LIMIT` (send only the first N requests, for quick checks) and `RESULTS` (output directory).
 
 ### Single replay by hand
 
@@ -138,10 +151,10 @@ terraform init
 terraform apply -var 'operator_cidrs=["<your ip>/32"]'   # 7 x t3.small, about $0.15/hour
 cd ../../.. && deploy/aws/push_image.sh --pull            # build amd64 image, push to ECR, pull on every host
 terraform -chdir=deploy/aws/terraform output -raw bench_ssh   # prints: ssh -A ec2-user@<bench ip>
-scp -r scripts ec2-user@<bench ip>:                       # the run harness
+scp -r scripts config data analysis ec2-user@<bench ip>:  # the run harness and what it reads
 ssh -A ec2-user@<bench ip>
 # on the bench host:
-TIDE_TARGET=aws PILOT_RATE=0.125 scripts/run_matrix.sh all  # results land in /opt/tide/results
+TIDE_TARGET=aws PILOT_RATE=0.125 scripts/run_matrix.sh all  # results land in /opt/tide/results/<date>
 # back on your laptop, when finished:
 terraform -chdir=deploy/aws/terraform destroy
 ```
@@ -165,13 +178,6 @@ go run ./cmd/fakegw -addr :8090 -policy random &
 go run ./cmd/replay -config config/tide.local.yaml -gateway http://localhost:8090 -rate 1 -out results/fake.csv
 ```
 
-## Open questions (`SPEC-GAP`)
+## Open questions
 
-Design doc v1.1 was not in the repo when this was written, so some interfaces are assumptions. Each one is marked `SPEC-GAP` in the code and listed in [`docs/ws3.md`](docs/ws3.md#spec-gaps-to-settle-at-the-sync). The ones that affect other workstreams:
-
-- process flags (`-config`, `-id`, `-node`, `-policy`, `-seed`)
-- the `scripts/fault.sh` interface
-- the replayer metric names (`tide_bench_*`)
-- the CSV columns
-- whether warmup requests count in the predictions
-- which routing policy E2 uses (currently `least_inflight`)
+The `SPEC-GAP` questions from before v1.1 was in the repo (flags, the fault script interface, metric names, CSV columns, warmup, E2's policy) are settled in DESIGN.md v1.2. Open items live at the top of DESIGN.md.

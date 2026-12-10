@@ -66,5 +66,24 @@ class FormatPredictionTest(unittest.TestCase):
         self.assertEqual(summarize.format_prediction(None, [{"rejection_rate": 0.1}]), "")
 
 
+class RecoveryTableTest(unittest.TestCase):
+    def test_recovery_columns_and_prediction(self):
+        run = {"experiment": "e3", "policy": "least_inflight", "replicas": "2", "rate_name": "1x",
+               "fault": "agent", "catalog_recovery_s": float("nan"), "gap_s": 5.7,
+               "replica_recovery_s": 8.2, "violations": 0, "fault_to_last_gap_failure_s": 5.1}
+        preds = [{"match": {"experiment": "e3", "policy": "least_inflight", "fault": "agent"},
+                  "values": {"gap_failures": {"median": 8, "min": 6, "max": 9},
+                             "replica_recovery_s": {"median": 7.9, "min": 6.3, "max": 9.1}}}]
+        lines = summarize.recovery_table([run], preds)
+        self.assertEqual(len(lines), 3)
+        self.assertIn("| agent | least_inflight | 1 |", lines[2])
+        self.assertIn("replica_recovery_s 7.9 [6.3, 9.1] in range", lines[2])
+        # gap_failures belongs to the main table, not this one
+        self.assertNotIn("gap_failures", lines[2])
+
+    def test_no_e3_runs(self):
+        self.assertEqual(summarize.recovery_table([{"experiment": "e1"}], []), [])
+
+
 if __name__ == "__main__":
     unittest.main()
