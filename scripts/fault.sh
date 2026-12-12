@@ -6,8 +6,10 @@
 #   scripts/fault.sh restart <s1|...|node-a> bring a killed process back after the run
 #
 # Options (anywhere on the line):
-#   --target local|aws   local: docker compose kill -s SIGKILL <service>   (default: $TIDE_TARGET or local)
-#                        aws:   ssh to the host, then docker kill tide
+#   --target local|native|aws
+#                        local:  docker compose kill -s SIGKILL <service>   (default: $TIDE_TARGET or local)
+#                        native: scripts/native.sh kill <id> (plain processes, no Docker)
+#                        aws:    ssh to the host, then docker kill tide
 #   --events FILE        append {"event","kind","target","wall_ts"} to FILE (default: $TIDE_EVENTS, if set)
 #
 # The LAST line of stdout is the event time in unix ms on this host's clock.
@@ -39,9 +41,9 @@ set -- ${args[@]+"${args[@]}"}
 kind=${1:-}
 who=${2:-}
 
-usage() { sed -n '2,12p' "$0" >&2; exit 2; }
+usage() { sed -n '2,13p' "$0" >&2; exit 2; }
 [ -n "$kind" ] || usage
-case "$TARGET" in local|aws) ;; *) echo "--target must be local or aws" >&2; exit 2 ;; esac
+case "$TARGET" in local|native|aws) ;; *) echo "--target must be local, native or aws" >&2; exit 2 ;; esac
 
 # where each process runs: compose service (local) and host IP (aws)
 service_of() { case $1 in s1|s2|s3) echo "$1" ;; node-a) echo agent-a ;; node-b) echo agent-b ;; *) return 1 ;; esac; }
@@ -52,7 +54,7 @@ ip_of() {
   esac
 }
 http_of() {  # scheduler HTTP address as seen from where this script runs
-  if [ "$TARGET" = local ]; then
+  if [ "$TARGET" != aws ]; then
     case $1 in s1) echo localhost:8101 ;; s2) echo localhost:8102 ;; s3) echo localhost:8103 ;; esac
   else
     echo "$(ip_of "$1"):810${1#s}"
@@ -90,6 +92,7 @@ case "$kind" in
     service_of "$who" >/dev/null || { echo "unknown process: $who" >&2; exit 2; }
     t=$(now_ms)
     if [ "$TARGET" = local ]; then docker compose start "$(service_of "$who")" >/dev/null
+    elif [ "$TARGET" = native ]; then scripts/native.sh start "$who"
     else ssh_host "$(ip_of "$who")" sudo tidectl start >/dev/null; fi
     case $who in s*) k=leader ;; *) k=agent ;; esac
     record restart "$k" "$who" "$t"
@@ -102,6 +105,8 @@ esac
 
 if [ "$TARGET" = local ]; then
   docker compose kill -s SIGKILL "$(service_of "$who")" >/dev/null
+elif [ "$TARGET" = native ]; then
+  scripts/native.sh kill "$who"
 else
   ssh_host "$(ip_of "$who")" sudo docker kill -s KILL tide >/dev/null
 fi

@@ -37,10 +37,10 @@ WS3 and WS4 built their branches before v1.1 was in the repo. Where their code d
 
 Open items for the Friday sync:
 
-1. `compose.yaml` and `deploy/aws/tidectl.sh` start the gateway with `-seed`, but `cmd/gateway` has no such flag yet, so the gateway exits at start. WS4 adds `-seed` (overriding `gateway.seed`).
-2. v1.1 limits E3 to requests scheduled in the first 240 s; `scripts/run_matrix.sh` replays the whole window (about 593 s at r = 0.125). Decide which one E3 uses.
-3. `analysis/model.py` (the offline model) is not in the repo yet; WS3 commits it so §12 can be reproduced.
-4. WS2 has no branch yet: `internal/state`, `internal/memstore`, `internal/raftstore`, `cmd/checker` and `scripts/fault.sh` are all open, and `cmd/scheduler` waits for a store.
+1. Resolved (PR #6): `cmd/gateway` has `-seed`, overriding `gateway.seed`.
+2. Resolved (Dec 10, issue #10): E3 replays the requests scheduled in the first 240 s, which is `-limit 172` at r = 0.125. `scripts/run_matrix.sh` computes the count from `E3_LIMIT_S`, so `cmd/replay` needs no `--limit-s` flag.
+3. Resolved (Dec 9): `analysis/model.py` is in the repo, and `analysis/predict.py` writes `analysis/predictions.json` from it.
+4. Resolved (PR #5, PR #7): WS2's store, checker and fault script are merged, and `cmd/scheduler` runs on `raftstore`.
 
 **Changes from v1.0 (in v1.1)**
 
@@ -968,7 +968,7 @@ Three experiments, three repetitions each, 27 runs in total (E1 6, E2 12, E3 9).
 | --- | --- | --- | --- | --- |
 | E1 Routing (Tian, Jian) | 2 replicas, rate `r_E1`, 400-request window, 50 warm-up | `random` vs `least_inflight` | 2 × 3 = 6, order R L R L R L | Fig 1: 429 rate per policy (median bar, min–max whisker). Table: success rate, goodput, TTFT p50 and p95, mean ITL |
 | E2 Scaling (Tian, Siyue) | `least_inflight`, same window | 2 vs 4 replicas, at rate `2 × r_E1` and at rate `8 × r_E1`, fresh cluster every run | 2 × 2 × 3 = 12; all of `2 × r_E1` first, then `8 × r_E1`; within a rate, order 2 4 2 4 2 4 | Fig 2: goodput vs replicas, one line per rate (median, min–max), with the offered rate drawn as a dashed line. Table: 429 rate, TTFT p95, ready replicas at start |
-| E3 Recovery (Jingyu, Siyue) | 2 replicas (one per node), rate `r_E3 = r_E1`, `--limit-s 240` (open item 2), fault at t = 60 s | (a) leader kill, `least_inflight`; (b) agent `node-a` kill, `least_inflight`; (c) agent `node-a` kill, `random` | 3 × 3 = 9, order a b c a b c a b c | `e3_summary.csv`: recovery times, failed requests by outcome, gap failures, invariant result |
+| E3 Recovery (Jingyu, Siyue) | 2 replicas (one per node), rate `r_E3 = r_E1`, requests scheduled in the first 240 s (`-limit 172`), fault at t = 60 s | (a) leader kill, `least_inflight`; (b) agent `node-a` kill, `least_inflight`; (c) agent `node-a` kill, `random` | 3 × 3 = 9, order a b c a b c a b c | `e3_summary.csv`: recovery times, failed requests by outcome, gap failures, invariant result |
 
 **Run setup**
 
@@ -1002,28 +1002,31 @@ Sanity bound for the leader kill: a follower starts an election 1–2 s after th
 
 ### Predicted results (`analysis/model.py`)
 
-`analysis/model.py` is a discrete-event model of §9 (admission, iteration loop, cost model), §10 (the two policies, no retry) and the agent-kill timeline above. It has no network, no Raft and no HTTP. Run it with `python3 analysis/model.py data/window.csv`; it prints the numbers in the table below. It was re-run on Dec 7 on WS3's window with seeds 43, 44, 45. Numbers are median \[min–max\] over the three seeds; `analysis/predictions.json` holds the same numbers for the analysis tables.
+`analysis/model.py` is a discrete-event model of §9 (admission, iteration loop, cost model), §10 (the two policies, no retry) and the agent-kill timeline above. It has no network, no Raft and no HTTP. `python3 analysis/predict.py` runs it over 20 seeds (42–61) for every configuration in `scripts/run_matrix.sh`, with E3 limited and faulted as in the table above, and writes `analysis/predictions.json`. The table below shows the same numbers: median \[min–max\] over the 20 seeds. They replace the Dec 7 numbers, which came from seeds 43–45 only (issue #10). Rerun `predict.py` whenever the window, `rate_e1` or the model changes; `analysis/summarize.py` prints each range next to the measured median and marks it "in range" or "outside".
+
+**Compare with a range, not one seed.** The gateway's `random` draws from Go's RNG and the model from Python's, so the same seed routes requests differently in the two, and matching seeds between them buys nothing. One model seed is not a prediction for one system run: at r = 0.25 the model's seed 42 gives 38.9%, while 20 seeds range 38.9–43.7%.
 
 | Run | Prediction |
 | --- | --- |
-| Pilot, 429 rate at r = 0.0625 / 0.125 / 0.25 / 0.5 / 1 | 2.3% / 14.0% / 38.9% / 65.1% / 82.3%, so `r_E1 = 0.125` |
-| E1 `random` | 429 rate 14.9% \[13.7–17.4\], goodput 0.551 requests/s, TTFT p50 101 ms, p95 270 ms, mean ITL 25.7 ms |
-| E1 `least_inflight` | 429 rate 9.1% \[8.3–9.1\], goodput 0.588 requests/s, TTFT p50 99 ms, p95 267 ms, mean ITL 25.7 ms |
-| E1 `random`, one fixed seed on all three repetitions | 14.00% three times: the repetitions are identical |
-| E2 at `2 × r_E1` (offered 1.29 requests/s) | 2 replicas: goodput 0.843, 429 rate 34.9%. 4 replicas: goodput 1.239, 429 rate 4.3%. Ratio 1.47, capped by the offered load |
-| E2 at `8 × r_E1` (offered 5.18 requests/s) | 2 replicas: goodput 1.021, 429 rate 80.3%. 4 replicas: goodput 1.983, 429 rate 61.7%. Ratio 1.94 |
-| E3 agent kill, timeline | node lost 4–7 s after the kill; replica recovery 7.8–8.9 s in the three seeds |
-| E3 agent kill, `least_inflight` | 7–8 requests sent in the gap per run; 20 of 22 got 502 (`upstream_unreachable`), and 1–2 running streams broke per run, so 25 gap failures over three seeds |
-| E3 agent kill, `random` | the same 22 requests; 12 got 502, and 2–3 running streams broke per run, so 20 gap failures over three seeds |
+| Pilot, 429 rate at r = 0.0625 / 0.125 / 0.25 / 0.5 / 1 | 3.3% \[1.4–4.3\] / 16.3% \[11.7–18.3\] / 40.6% \[38.9–43.7\] / 65.7% \[63.1–68.3\] / 82.0% \[80.0–84.6\], so `r_E1 = 0.125` |
+| E1 `random` | 429 rate 16.3% \[11.7–18.3\], goodput 0.542 \[0.529–0.571\] requests/s, TTFT p50 100 ms, p95 268 ms \[243–276\] |
+| E1 `least_inflight` | 429 rate 8.9% \[8.3–9.1\], goodput 0.590 \[0.588–0.594\] requests/s, TTFT p50 100 ms, p95 267 ms \[266–272\] |
+| E1 `random`, one fixed seed on all three repetitions | the same number three times: repetitions differ only through the seed |
+| E2 at `2 × r_E1` (offered 1.29 requests/s) | 2 replicas: goodput 0.843 \[0.829–0.854\], 429 rate 34.9%. 4 replicas: goodput 1.247 \[1.239–1.250\], 429 rate 3.7%. Ratio 1.48, capped by the offered load |
+| E2 at `8 × r_E1` (offered 5.18 requests/s) | 2 replicas: goodput 0.991 \[0.917–1.095\], 429 rate 80.9%. 4 replicas: goodput 2.012 \[1.864–2.131\], 429 rate 61.1%. Ratio 2.03 |
+| E3 agent kill, timeline | node lost 4–7 s after the kill; replica recovery 7.9 s \[6.3–9.1\] |
+| E3 agent kill, `least_inflight` | 8 \[6–9\] gap failures per run. The dead replica's in-flight count drops to 0 when its streams break, so nearly every request in the gap goes to it and gets 502 |
+| E3 agent kill, `random` | 6 \[2–9\] gap failures per run: about half of the gap requests go to the live replica |
 | E3 leader kill | not modelled; use the sanity bound above |
 
 How to use the predictions:
 
 - Rejections are almost all `max_active`; `kv_budget` causes under 1% at every rate. If the real system shows many `kv_budget` rejects, the KV accounting has a bug.
 - A measured median more than 3 percentage points (429 rate) or 25% (goodput, TTFT, recovery time) away from its prediction is investigated before it is reported. Whatever the cause turns out to be, the report shows the measured value and the prediction side by side.
+- Saturated cells are sensitive to step timing. Native dry runs measure about 1.8% more time per token than the model end to end (29.2 against 28.7 ms at E2 8× with 2 replicas), and feeding that into the model (`python3 analysis/predict.py --step-scale 1.018 --out /tmp/p.json`) moves E2 8×, 2 replicas from 0.991 \[0.917–1.095\] to 0.910 \[0.829–1.021\] goodput, where the dry runs measured 0.87–0.90. Before calling a gap in such a cell a bug, compare the measured time per token with the model's.
 - The model shares the simulator's constants, so agreement shows that the code follows this doc. It says nothing about real GPUs.
 
-Fault scripts take `--target local` (`docker compose kill -s SIGKILL <service>`) or `--target aws` (SSH to the host from `deploy/hosts.env`, then `docker kill tide`).
+Fault scripts take `--target local` (`docker compose kill -s SIGKILL <service>`), `--target native` (`scripts/native.sh kill <id>`, plain processes without Docker) or `--target aws` (SSH to the host's fixed IP from `config/tide.aws.yaml`, then `docker kill tide`).
 
 ## 13. Observability
 

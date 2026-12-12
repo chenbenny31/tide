@@ -39,3 +39,6 @@ __pycache__/
 deploy/aws/terraform/.terraform/
 deploy/aws/terraform/*.tfstate*
 deploy/aws/terraform/terraform.tfvars
+
+# local runs without Docker (scripts/native.sh)
+.native/

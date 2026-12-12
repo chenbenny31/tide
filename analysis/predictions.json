@@ -1,23 +1,296 @@
 {
-  "source": "Offline model predictions from the proposal, section 6 (median of 3 seeds). Labels must match the replay -label values used by scripts/run_matrix.sh.",
-  "predictions": [
-    {"match": {"experiment": "e1", "policy": "random", "replicas": "2"},
-     "values": {"rejection_rate": "15.7%", "ttft_p95_ms": "~265"}},
-    {"match": {"experiment": "e1", "policy": "least_inflight", "replicas": "2"},
-     "values": {"rejection_rate": "8.9%", "ttft_p95_ms": "~265"}},
-    {"match": {"experiment": "e2", "replicas": "2", "rate_name": "2x"},
-     "values": {"goodput_rps": "0.86"}},
-    {"match": {"experiment": "e2", "replicas": "4", "rate_name": "2x"},
-     "values": {"goodput_rps": "1.28"}},
-    {"match": {"experiment": "e2", "replicas": "2", "rate_name": "8x"},
-     "values": {"goodput_rps": "0.99"}},
-    {"match": {"experiment": "e2", "replicas": "4", "rate_name": "8x"},
-     "values": {"goodput_rps": "1.91"}},
-    {"match": {"experiment": "e3", "policy": "least_inflight", "fault": "agent"},
-     "values": {"gap_failures_3_seeds": "24 of 26", "replica_back_s": "7.8-8.9"}},
-    {"match": {"experiment": "e3", "policy": "random", "fault": "agent"},
-     "values": {"gap_failures_3_seeds": "13 of 26", "replica_back_s": "7.8-8.9"}},
-    {"match": {"experiment": "e3", "fault": "leader"},
-     "values": {"new_leader_s": "1-2.5", "rejected_503": "<=1", "broken_streams": "0"}}
-  ]
+ "source": "analysis/predict.py: offline model on data/window.csv, median and [min, max] over model seeds 42-61, rate_e1 = 0.125, E3 replays the first 240 s and kills node-a at 60 s. rejection_rate is in percent. Model and gateway RNGs differ, so compare a measurement with the range, not with one seed.",
+ "predictions": [
+  {
+   "match": {
+    "experiment": "pilot",
+    "policy": "random",
+    "replicas": "2",
+    "rate_name": "0.0625"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 3.3,
+     "min": 1.4,
+     "max": 4.3
+    },
+    "goodput_rps": {
+     "median": 0.313,
+     "min": 0.31,
+     "max": 0.319
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "pilot",
+    "policy": "random",
+    "replicas": "2",
+    "rate_name": "0.125"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 16.3,
+     "min": 11.7,
+     "max": 18.3
+    },
+    "goodput_rps": {
+     "median": 0.542,
+     "min": 0.529,
+     "max": 0.571
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "pilot",
+    "policy": "random",
+    "replicas": "2",
+    "rate_name": "0.25"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 40.6,
+     "min": 38.9,
+     "max": 43.7
+    },
+    "goodput_rps": {
+     "median": 0.769,
+     "min": 0.729,
+     "max": 0.792
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "pilot",
+    "policy": "random",
+    "replicas": "2",
+    "rate_name": "0.5"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 65.7,
+     "min": 63.1,
+     "max": 68.3
+    },
+    "goodput_rps": {
+     "median": 0.888,
+     "min": 0.821,
+     "max": 0.954
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "pilot",
+    "policy": "random",
+    "replicas": "2",
+    "rate_name": "1"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 82.0,
+     "min": 80.0,
+     "max": 84.6
+    },
+    "goodput_rps": {
+     "median": 0.932,
+     "min": 0.799,
+     "max": 1.036
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e1",
+    "policy": "random",
+    "replicas": "2"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 16.3,
+     "min": 11.7,
+     "max": 18.3
+    },
+    "goodput_rps": {
+     "median": 0.542,
+     "min": 0.529,
+     "max": 0.571
+    },
+    "ttft_p50_ms": {
+     "median": 100,
+     "min": 97,
+     "max": 101
+    },
+    "ttft_p95_ms": {
+     "median": 268,
+     "min": 243,
+     "max": 276
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e1",
+    "policy": "least_inflight",
+    "replicas": "2"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 8.9,
+     "min": 8.3,
+     "max": 9.1
+    },
+    "goodput_rps": {
+     "median": 0.59,
+     "min": 0.588,
+     "max": 0.594
+    },
+    "ttft_p50_ms": {
+     "median": 100,
+     "min": 98,
+     "max": 101
+    },
+    "ttft_p95_ms": {
+     "median": 267,
+     "min": 266,
+     "max": 272
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e2",
+    "replicas": "2",
+    "rate_name": "2x"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 34.9,
+     "min": 34.0,
+     "max": 36.0
+    },
+    "goodput_rps": {
+     "median": 0.843,
+     "min": 0.829,
+     "max": 0.854
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e2",
+    "replicas": "4",
+    "rate_name": "2x"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 3.7,
+     "min": 3.4,
+     "max": 4.3
+    },
+    "goodput_rps": {
+     "median": 1.247,
+     "min": 1.239,
+     "max": 1.25
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e2",
+    "replicas": "2",
+    "rate_name": "8x"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 80.9,
+     "min": 78.9,
+     "max": 82.3
+    },
+    "goodput_rps": {
+     "median": 0.991,
+     "min": 0.917,
+     "max": 1.095
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e2",
+    "replicas": "4",
+    "rate_name": "8x"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 61.1,
+     "min": 58.9,
+     "max": 64.0
+    },
+    "goodput_rps": {
+     "median": 2.012,
+     "min": 1.864,
+     "max": 2.131
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e3",
+    "policy": "least_inflight",
+    "fault": "agent"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 8.2,
+     "min": 7.4,
+     "max": 8.2
+    },
+    "gap_failures": {
+     "median": 8,
+     "min": 6,
+     "max": 9
+    },
+    "replica_recovery_s": {
+     "median": 7.9,
+     "min": 6.3,
+     "max": 9.1
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e3",
+    "policy": "random",
+    "fault": "agent"
+   },
+   "values": {
+    "rejection_rate": {
+     "median": 14.3,
+     "min": 9.8,
+     "max": 16.4
+    },
+    "gap_failures": {
+     "median": 6,
+     "min": 2,
+     "max": 9
+    },
+    "replica_recovery_s": {
+     "median": 7.9,
+     "min": 6.3,
+     "max": 9.1
+    }
+   }
+  },
+  {
+   "match": {
+    "experiment": "e3",
+    "fault": "leader"
+   },
+   "values": {
+    "catalog_recovery_s": "1-2.5 (from Raft timeouts, not modelled)"
+   }
+  }
+ ]
 }
