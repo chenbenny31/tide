@@ -1,0 +1,28 @@
+run_id,experiment,policy,replicas,rate_name,fault,rep,seed,rate,measured,ok,rejected,failed,rejection_rate,goodput_rps,ttft_p50_ms,ttft_p95_ms,itl_p50_ms,gap_failures,failed_by_code,fault_to_last_gap_failure_s,max_send_lag_ms,catalog_recovery_s,gap_s,replica_recovery_s,violations
+e1-least_inflight-r2-1x-none-rep1,e1,least_inflight,2,1x,none,1,43,0.125,350,316,34,0,0.0971429,0.584415,102.183,270.212,26.296,0,{},nan,28,,,,
+e1-least_inflight-r2-1x-none-rep2,e1,least_inflight,2,1x,none,2,44,0.125,350,317,33,0,0.0942857,0.586264,103.242,269.602,26.414,0,{},nan,3,,,,
+e1-least_inflight-r2-1x-none-rep3,e1,least_inflight,2,1x,none,3,45,0.125,350,317,33,0,0.0942857,0.586264,101.502,269.148,26.417,0,{},nan,4,,,,
+e1-random-r2-1x-none-rep1,e1,random,2,1x,none,1,43,0.125,350,296,54,0,0.154286,0.547426,101.85,280.195,26.3795,0,{},nan,3,,,,
+e1-random-r2-1x-none-rep2,e1,random,2,1x,none,2,44,0.125,350,295,55,0,0.157143,0.545577,100.746,262.964,26.556,0,{},nan,2,,,,
+e1-random-r2-1x-none-rep3,e1,random,2,1x,none,3,45,0.125,350,293,57,0,0.162857,0.541878,100.779,268.335,26.39,0,{},nan,1,,,,
+e2-least_inflight-r2-2x-none-rep1,e2,least_inflight,2,2x,none,1,43,0.25,350,223,127,0,0.362857,0.824838,106.164,276.253,28.044,0,{},nan,3,,,,
+e2-least_inflight-r2-2x-none-rep2,e2,least_inflight,2,2x,none,2,44,0.25,350,229,121,0,0.345714,0.847031,104.548,275.143,28.231,0,{},nan,5,,,,
+e2-least_inflight-r2-2x-none-rep3,e2,least_inflight,2,2x,none,3,45,0.25,350,225,125,0,0.357143,0.832236,104.679,281.315,28.207,0,{},nan,2,,,,
+e2-least_inflight-r2-8x-none-rep1,e2,least_inflight,2,8x,none,1,43,1,350,59,291,0,0.831429,0.872923,106.527,228.629,28.857,0,{},nan,2,,,,
+e2-least_inflight-r2-8x-none-rep2,e2,least_inflight,2,8x,none,2,44,1,350,61,289,0,0.825714,0.902514,108.819,191.913,28.872,0,{},nan,2,,,,
+e2-least_inflight-r2-8x-none-rep3,e2,least_inflight,2,8x,none,3,45,1,350,66,284,0,0.811429,0.97649,105.815,259.375,28.815,0,{},nan,2,,,,
+e2-least_inflight-r4-2x-none-rep1,e2,least_inflight,4,2x,none,1,43,0.25,350,336,14,0,0.04,1.24281,101.512,268.758,26.7495,0,{},nan,2,,,,
+e2-least_inflight-r4-2x-none-rep2,e2,least_inflight,4,2x,none,2,44,0.25,350,337,13,0,0.0371429,1.2465,102.093,251.139,26.767,0,{},nan,2,,,,
+e2-least_inflight-r4-2x-none-rep3,e2,least_inflight,4,2x,none,3,45,0.25,350,335,15,0,0.0428571,1.23911,103.042,268.692,26.706,0,{},nan,1,,,,
+e2-least_inflight-r4-8x-none-rep1,e2,least_inflight,4,8x,none,1,43,1,350,135,215,0,0.614286,1.99737,107.004,281.296,29.148,0,{},nan,23,,,,
+e2-least_inflight-r4-8x-none-rep2,e2,least_inflight,4,8x,none,2,44,1,350,136,214,0,0.611429,2.01216,105.627,282.564,29.1065,0,{},nan,2,,,,
+e2-least_inflight-r4-8x-none-rep3,e2,least_inflight,4,8x,none,3,45,1,350,138,212,0,0.605714,2.04175,104.498,281.99,29.1665,0,{},nan,1,,,,
+e3-least_inflight-r2-1x-agent-rep1,e3,least_inflight,2,1x,agent,1,43,0.125,122,102,10,10,0.0819672,0.546999,94.8835,282.151,25.9155,10,"{""stream_broken"": 3, ""upstream_unreachable"": 7}",5.6,4,nan,5.658,8.258,0
+e3-least_inflight-r2-1x-agent-rep2,e3,least_inflight,2,1x,agent,2,44,0.125,122,103,10,9,0.0819672,0.552362,95.528,288.851,25.84,9,"{""stream_broken"": 2, ""upstream_unreachable"": 7}",5.6,2,nan,6.17,8.67,0
+e3-least_inflight-r2-1x-agent-rep3,e3,least_inflight,2,1x,agent,3,45,0.125,122,105,9,8,0.0737705,0.563087,97.238,287.351,26.223,8,"{""stream_broken"": 1, ""upstream_unreachable"": 7}",5.602,4,nan,6.169,8.669,0
+e3-least_inflight-r2-1x-leader-rep1,e3,least_inflight,2,1x,leader,1,43,0.125,122,111,11,0,0.0901639,0.595264,97.782,281.2,25.956,0,{},nan,2,1.736,nan,nan,0
+e3-least_inflight-r2-1x-leader-rep2,e3,least_inflight,2,1x,leader,2,44,0.125,122,111,10,1,0.0819672,0.595264,99.027,284.139,26.187,0,"{""catalog_unavailable"": 1}",nan,3,2.53,nan,nan,0
+e3-least_inflight-r2-1x-leader-rep3,e3,least_inflight,2,1x,leader,3,45,0.125,122,111,11,0,0.0901639,0.595264,93.907,283.635,25.815,0,{},nan,46,1.531,nan,nan,0
+e3-random-r2-1x-agent-rep1,e3,random,2,1x,agent,1,43,0.125,122,101,15,6,0.122951,0.541636,91.001,287.553,26.078,6,"{""stream_broken"": 3, ""upstream_unreachable"": 3}",5.604,4,nan,5.669,8.169,0
+e3-random-r2-1x-agent-rep2,e3,random,2,1x,agent,2,44,0.125,122,97,20,5,0.163934,0.520185,96.805,289.121,26.624,5,"{""stream_broken"": 2, ""upstream_unreachable"": 3}",3.507,3,nan,5.969,8.468,0
+e3-random-r2-1x-agent-rep3,e3,random,2,1x,agent,3,45,0.125,122,94,15,13,0.122951,0.504097,95.994,274.809,26.3975,12,"{""no_ready_replica"": 1, ""stream_broken"": 5, ""upstream_unreachable"": 7}",5.601,27,nan,5.865,8.365,0

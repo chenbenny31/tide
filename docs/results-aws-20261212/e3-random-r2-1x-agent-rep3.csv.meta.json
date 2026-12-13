@@ -1,0 +1,36 @@
+{
+  "run_id": "e3-random-r2-1x-agent-rep3",
+  "trace": "data/window.csv",
+  "gateway": "http://10.42.1.30:8080",
+  "rate": 0.125,
+  "requests": 172,
+  "warmup": 50,
+  "start_unix_ms": 1797129816911,
+  "end_unix_ms": 1797130064558,
+  "span_s": 238.808,
+  "labels": {
+    "experiment": "e3",
+    "fault": "agent",
+    "policy": "random",
+    "rate_name": "1x",
+    "rep": "3",
+    "replicas": "2",
+    "seed": "45",
+    "fault_unix_ms": "1797129877419"
+  },
+  "summary": {
+    "measured": 122,
+    "ok": 100,
+    "rejected": 16,
+    "failed": 6,
+    "rejection_rate": 0.13114754098360656,
+    "goodput_rps": 0.5362735424085118,
+    "ttft_p50_ms": 96.05449100000001,
+    "ttft_p95_ms": 277.2586199,
+    "failed_by_code": {
+      "stream_broken": 2,
+      "upstream_unreachable": 4
+    },
+    "max_send_lag_ms": 2.6194959999941148
+  }
+}

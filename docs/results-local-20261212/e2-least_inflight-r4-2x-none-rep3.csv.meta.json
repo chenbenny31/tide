@@ -1,0 +1,32 @@
+{
+  "run_id": "e2-least_inflight-r4-2x-none-rep3",
+  "trace": "data/window.csv",
+  "gateway": "http://127.0.0.1:8080",
+  "rate": 0.25,
+  "requests": 400,
+  "warmup": 50,
+  "start_unix_ms": 1797125726928,
+  "end_unix_ms": 1797126032421,
+  "span_s": 296.524,
+  "labels": {
+    "experiment": "e2",
+    "fault": "none",
+    "policy": "least_inflight",
+    "rate_name": "2x",
+    "rep": "3",
+    "replicas": "4",
+    "seed": "45"
+  },
+  "summary": {
+    "measured": 350,
+    "ok": 335,
+    "rejected": 15,
+    "failed": 0,
+    "rejection_rate": 0.04285714285714286,
+    "goodput_rps": 1.2391069552737872,
+    "ttft_p50_ms": 103.041898,
+    "ttft_p95_ms": 268.6914871,
+    "failed_by_code": {},
+    "max_send_lag_ms": 1.4802029999998467
+  }
+}

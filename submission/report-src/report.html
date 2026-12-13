@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TIDE Experiments Report</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+  @page { size: Letter; margin: 0.6in 0.7in 0.65in; }
+  :root { --ink: #12202E; --body: #2E3B47; --teal: #0B756F; --orange: #B5541A; --line: #D5DEDB; --soft: #EEF4F2; }
+  body { font-family: Inter, Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; color: var(--body); margin: 0; }
+  h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 21pt; font-weight: 700; }
+  h2 { font-size: 13pt; font-weight: 700; margin: 14pt 0 4pt; padding-top: 4pt; border-top: 1.5px solid var(--ink); }
+  h3 { font-size: 10pt; font-weight: 700; margin: 7pt 0 2pt; color: var(--teal); }
+  p { margin: 0 0 5pt; }
+  ul { margin: 0 0 5pt; padding-left: 15pt; }
+  li { margin: 0 0 2pt; }
+  b { color: var(--ink); }
+  .meta { font-size: 9pt; color: #4A5866; margin: 3pt 0 9pt; }
+  .summary { background: var(--soft); border-left: 3px solid var(--teal); padding: 7pt 11pt; margin-bottom: 4pt; }
+  .summary p { margin: 0 0 3pt; }
+  .summary ul { margin: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 3pt 0 7pt; }
+  th { text-align: left; color: var(--teal); font-weight: 600; border-bottom: 1.2px solid var(--ink); padding: 2.5pt 5pt; }
+  td { border-bottom: 0.6px solid var(--line); padding: 2.5pt 5pt; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  figure { margin: 5pt 0 7pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: 8.5pt; color: #4A5866; margin-top: 2pt; }
+  code, .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 8.4pt; }
+  pre { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 8.2pt; background: var(--soft); padding: 5pt 8pt; margin: 3pt 0 5pt; white-space: pre-wrap; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+  .keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>TIDE: Experiments Report</h1>
+<p class="meta">CS6650 Final Project, Fall 2026 · Siyue, Jingyu, Tian, Jian · <span class="mono">github.com/chenbenny31/tide</span> · all numbers from 27 runs on AWS, Dec 12, 2026</p>
+
+<div class="summary">
+<p><b>TIDE</b> is a small LLM inference cluster: three schedulers keep the control state in Raft, two node agents host simulated GPU replicas, and a gateway routes requests and streams tokens back. Only the GPU is simulated, so we can test routing, scaling and failure handling with real request arrivals on real machines. Three results:</p>
+<ul>
+<li><b>Routing (E1).</b> <code>least_inflight</code> rejects 9.4% of requests against 15.4% for <code>random</code>, with the same time to first token.</li>
+<li><b>Scaling (E2).</b> Going from 2 to 4 replicas gives 2.02× goodput when the replicas are saturated, and 1.48× when the offered load caps the gain.</li>
+<li><b>Fault tolerance (E3).</b> Killing the Raft leader fails no requests. Killing an agent leaves its dead replica routable for 5.0 s, and in that window <code>least_inflight</code> sends twice as many new requests to it as <code>random</code> does.</li>
+</ul>
+</div>
+
+<h2>1. Setup</h2>
+<p><b>System.</b> The control plane is three schedulers (<code>s1</code>–<code>s3</code>) running <code>hashicorp/raft</code>. The leader decides how many replicas exist and where they run, and two node agents heartbeat to it. The data plane never touches Raft: the gateway polls the leader for a <i>catalog</i> of routable replicas and forwards each request to one replica over HTTP, relaying tokens back as Server-Sent Events. Every reassignment bumps a replica's <i>generation</i>, and agents and the gateway drop anything with an older one (fencing). A simulated replica runs continuous batching with at most 4 sequences and a 12,288-token KV budget. Each decode step costs 20 ms + 2 ms × batch size + 0.06 ms per new prompt token. A request that doesn't fit gets HTTP 429 at once; there is no queue.</p>
+
+<table class="keep">
+<tr><th>Item</th><th>Setting</th></tr>
+<tr><td>Workload</td><td>400 requests from the Azure LLM Inference 2023 trace (prompt length, output length, arrival time), replayed <b>open-loop</b>: the client sends at the recorded times scaled by a rate factor <i>r</i>, however the system responds. The first 50 requests are warmup.</td></tr>
+<tr><td>Load</td><td>A local pilot sweep gave 3.7%, 15.1% and 44.6% rejections at <i>r</i> = 0.0625, 0.125 and 0.25; we fixed <i>r</i><sub>E1</sub> = 0.125 (about 0.65 requests/s offered), where rejections start to matter.</td></tr>
+<tr><td>Runs</td><td>E1: 2 policies × 3 reps. E2: 2 or 4 replicas × 2 rates × 3 reps. E3: 3 fault cases × 3 reps. Gateway seeds 43–45. Fresh cluster per run, except that consecutive E1 runs keep the cluster and restart only the gateway.</td></tr>
+<tr><td>Hardware</td><td>7 on-demand t3.small instances (2 vCPU, 2 GiB) in us-east-1, one process each, deployed with Terraform and Docker. About $0.15 per hour for the cluster at list price; all 27 runs took about 2.5 hours.</td></tr>
+<tr><td>Metrics</td><td><b>Rejection rate</b>: share of measured requests that got 429. <b>Goodput</b>: completed requests per second of the send schedule. <b>TTFT</b>: time to first token at the client. <b>Gap failures</b>: requests that failed because they hit a dead or moved replica (<code>upstream_unreachable</code>, <code>stream_broken</code>, <code>unknown_replica</code>, <code>stale_generation</code>).</td></tr>
+<tr><td>Prediction</td><td>Before running, an offline discrete-event model of the design (<code>analysis/model.py</code>) predicts each metric as a median and [min, max] over 20 seeds. The gateway (Go) and the model (Python) use different random generators, so we compare against the range, not one seed.</td></tr>
+</table>
+
+<h2>2. E1: Routing policy</h2>
+<p><b>Purpose and tradeoff.</b> <code>random</code> needs no state at the gateway. <code>least_inflight</code> keeps a count of in-flight requests per replica and picks the smallest. We wanted to know whether that state buys capacity when replicas reject instead of queueing. <b>Setup:</b> 2 replicas, <i>r</i> = 0.125, 3 runs per policy. <b>Limitations:</b> one load level, two replicas and a single gateway, so the in-flight counts are always exact. With several gateways they would be partial.</p>
+<figure><img src="fig1_e1.svg" alt="E1 rejection rate and goodput by policy"><figcaption><b>Figure 1.</b> Bars are the median of 3 runs on AWS, black dots are the individual runs, orange diamonds and whiskers are the model's median and [min, max] over 20 seeds.</figcaption></figure>
+<table class="keep">
+<tr><th>Policy</th><th class="n">Rejection rate</th><th class="n">Goodput (req/s)</th><th class="n">TTFT p50 / p95 (ms)</th><th class="n">Model rejection rate</th></tr>
+<tr><td><code>random</code></td><td class="n">15.4% [15.4–16.0]</td><td class="n">0.547 [0.544–0.547]</td><td class="n">103 / 271</td><td class="n">16.3% [11.7–18.3]</td></tr>
+<tr><td><code>least_inflight</code></td><td class="n">9.4% [9.1–10.0]</td><td class="n">0.586 [0.583–0.588]</td><td class="n">102 / 271</td><td class="n">8.9% [8.3–9.1]</td></tr>
+</table>
+<p><b>Analysis.</b> <code>least_inflight</code> cut rejections by 6 points (54 of 350 requests down to 33) and raised goodput by 7%, and it was lower in every repetition. The mechanism is simple. <code>random</code> sends about half of a burst to each replica, so one replica fills up and rejects while the other still has free slots. <code>least_inflight</code> fills the emptier replica first, so a request is rejected only when both are close to full. Latency doesn't change: TTFT p95 is 271 ms under both, because with no queue it is set by prefill of the longest prompts (about 4,000 tokens × 0.06 ms plus one step), not by routing. The random runs sit inside the model's range. <code>least_inflight</code> sits 0.3 points above its narrow range, within the 3-point bound we set before running. <b>Conclusion:</b> when replicas reject rather than queue, the small amount of gateway state in <code>least_inflight</code> pays for itself. E3 shows the cost of that same state.</p>
+
+<h2>3. E2: Horizontal scaling</h2>
+<p><b>Purpose and tradeoff.</b> More replicas cost more machines. We measured how much goodput 4 replicas buy over 2, at a moderate load (2 × <i>r</i><sub>E1</sub>, 1.29 requests/s offered) and at a saturating one (8 × <i>r</i><sub>E1</sub>, 5.18 requests/s), all with <code>least_inflight</code>. <b>Limitations:</b> two cluster sizes only, one gateway, and the simulated GPU uses almost no CPU, so replicas on the same node don't slow each other down the way real GPUs sharing a host might.</p>
+<figure><img src="fig2_e2.svg" alt="E2 goodput for 2 and 4 replicas at two load levels"><figcaption><b>Figure 2.</b> Goodput by replica count and load. Offered load is 1.29 requests/s at 2× (dashed line) and 5.18 requests/s at 8× (off the scale). Markers as in Figure 1.</figcaption></figure>
+<table class="keep">
+<tr><th>Load</th><th class="n">2 replicas: goodput / rejected</th><th class="n">4 replicas: goodput / rejected</th><th class="n">Gain</th><th class="n">Model gain</th></tr>
+<tr><td>2× (1.29 req/s)</td><td class="n">0.843 / 34.9%</td><td class="n">1.247 / 3.7%</td><td class="n">1.48×</td><td class="n">1.48×</td></tr>
+<tr><td>8× (5.18 req/s)</td><td class="n">0.962 / 81.4%</td><td class="n">1.938 / 62.6%</td><td class="n">2.02×</td><td class="n">2.03×</td></tr>
+</table>
+<p><b>Analysis.</b> At 2× load, 4 replicas already serve 96% of what is offered, so the gain stops at 1.48×: the extra replicas are half idle. At 8× load both clusters are saturated, and goodput doubles with the replica count (2.02×). Each replica completes about 0.48 requests/s either way, so the gateway and the control plane are not a bottleneck at this size. All 8 E2 medians (goodput and rejection rate) fall inside the model's ranges. One detail is easy to misread: TTFT p95 <i>drops</i> to 190 ms at 8× with 2 replicas, because the KV budget rejects most long prompts, and the survivors are short. <b>Conclusion:</b> scaling out is linear when capacity is the limit and wasteful when demand is; the rejection rate tells the two apart.</p>
+<p><b>One cell needed explaining.</b> Dry runs on a single laptop gave 0.87–0.90 for 8×, 2 replicas, about 9% below the model. Those runs measured about 1.8% more time per token than the model, because seven processes shared a few cores. A saturated cell amplifies that: feeding +1.8% step time into the model (<code>predict.py --step-scale 1.018</code>) moves its median from 0.991 to 0.910. On AWS, with one process per machine, the cell measured 0.96 and is in range.</p>
+
+<h2>4. E3: Fault tolerance</h2>
+<p><b>Purpose and tradeoff.</b> Two of our design choices meet here. Keeping Raft off the data path should make a leader failure cheap. Heartbeat-based failure detection trades detection speed against false alarms: a node is declared lost only after 4–7 s of silence, and until then its replicas stay in the catalog. We SIGKILLed one process 60 s into a run (after warmup) and replayed the requests scheduled in the first 240 s (172 requests). A checker polled every scheduler throughout and recorded the timeline. Cases: leader kill with <code>least_inflight</code>, and agent kill (<code>node-a</code>) under each policy. <b>Limitations:</b> 3 runs per case, about 0.65 requests/s (only a handful of requests arrive inside a 5-second gap), and only crash faults: no network partitions or slow nodes.</p>
+<figure><img src="fig3_e3.svg" alt="E3 recovery timeline and failed requests per run"><figcaption><b>Figure 3.</b> Left: seconds from the kill until the catalog is served again (leader) or until the dead replica leaves the catalog (orange) and its replacement is ready (grey); dots are runs. Right: failed requests per run, split into streams that were in flight on the dead replica and new requests sent to it.</figcaption></figure>
+<table class="keep">
+<tr><th>Case</th><th class="n">Catalog back</th><th class="n">Dead replica routable</th><th class="n">Replacement ready</th><th class="n">Failed per run</th><th class="n">Model failed per run</th><th class="n">Violations</th></tr>
+<tr><td>Leader kill, <code>least_inflight</code></td><td class="n">1.57 s [1.40–1.73]</td><td class="n">n/a</td><td class="n">n/a</td><td class="n">0</td><td class="n">not modelled</td><td class="n">0</td></tr>
+<tr><td>Agent kill, <code>least_inflight</code></td><td class="n">n/a</td><td class="n">5.0 s [4.9–5.0]</td><td class="n">7.5 s [7.5–7.5]</td><td class="n">8 [7–10]</td><td class="n">8 [6–9]</td><td class="n">0</td></tr>
+<tr><td>Agent kill, <code>random</code></td><td class="n">n/a</td><td class="n">4.7 s [4.5–5.1]</td><td class="n">7.2 s [7.0–7.6]</td><td class="n">5 [5–6]</td><td class="n">6 [2–9]</td><td class="n">0</td></tr>
+</table>
+<p><b>Analysis.</b> <b>A leader failure is nearly free.</b> A follower took over and served the catalog again 1.4–1.7 s after the kill, inside the 1–2.5 s bound from the Raft timeouts. Not one request failed in the three runs, because the gateway kept routing on its cached catalog, which stays usable for 2 s. The cost would show up only if an election took longer than that: in one local demo the first candidate lost, a second round pushed the election to 2.9 s, and a few requests got 503. Three AWS runs are too few to catch that tail.</p>
+<p><b>An agent failure costs about 5 seconds of failed requests, and the policy decides how many.</b> The dead replica stayed in the catalog for 4.5–5.1 s, and a replacement was ready on <code>node-b</code> 7.0–7.6 s after the kill, inside the model's 6.3–9.1 s. Streams in flight on the dead replica broke under both policies (about 2 per run). The difference is in new requests: <code>least_inflight</code> sent 6.3 per run to the dead replica, <code>random</code> 3.0. When the replica's streams broke, its in-flight count fell to 0, so to <code>least_inflight</code> it looked like the idlest replica in the cluster. <code>random</code> ignores load and sent it only about half. The model predicted this direction in v1.1, before any run. The checker found no invariant violations in any of the 9 runs: never two leaders in one term, and never one replica in two places.</p>
+<p><b>Conclusion:</b> the policy that wins E1 loses E3. Both results come from the same in-flight count, which is a good load signal for live replicas and a bad one for dead ones. The cheap fix is a passive health check at the gateway: stop routing to a replica as soon as a connection to it fails or its streams break, instead of waiting 5 s for the heartbeat timeout. Shortening the timeout would also help, at the risk of evicting nodes that are only slow.</p>
+
+<h2>5. Model, measurement and limits</h2>
+<p><b>Agreement with the model.</b> Of 22 metric comparisons, 17 medians fall inside the model's 20-seed range. The other 5 miss by at most 0.3 points of rejection rate, 0.002 requests/s of goodput, or 2 ms of TTFT p50. Writing the predictions down before running paid off twice: it flagged drift between our run harness and the design (issue #10), and it explained the one cell that differed between a laptop and AWS. <b>Local and AWS runs agree in every direction</b>; the full local set is in the repository as a cross-check.</p>
+<p><b>What these results don't show.</b> GPU timing comes from a cost model, so real kernels, memory pressure and network transfer of KV state are absent. The cluster is small (2 nodes, 4 slots) in one region, with one gateway. Three repetitions are enough to separate the policies in E1 and E3, but not to estimate tail behavior such as slow elections. t3 instances are burstable; we saw no credit exhaustion at this load, but a longer run could.</p>
+
+<h2>6. Reproducing</h2>
+<pre>python3 analysis/predict.py                        # model ranges -> analysis/predictions.json
+TIDE_TARGET=native scripts/run_matrix.sh all       # or local (Docker) or aws (on the bench host)
+python3 analysis/summarize.py results/&lt;date&gt;       # table.md with each median against its model range
+python3 analysis/figures.py results/&lt;date&gt;</pre>
+<p>The AWS data behind this report (per-request CSVs, run labels, checker timelines, fault events and the summary table) is in <code>docs/results-aws-20261212/</code>; the harness is <code>scripts/run_matrix.sh</code>, and the deployment is <code>deploy/aws/</code>.</p>
+
+</body>
+</html>

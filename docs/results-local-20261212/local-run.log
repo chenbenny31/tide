@@ -1,0 +1,154 @@
+[00:01:20] fresh cluster policy=random seed=43
+[00:01:34] run e1-random-r2-1x-none-rep1 (leader s1, rate 0.125)
+{"time":"2026-12-13T00:01:34.653970037Z","level":"INFO","msg":"replay_started","role":"replay","id":"e1-random-r2-1x-none-rep1","run_id":"e1-random-r2-1x-none-rep1","requests":400,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797120094653}
+{"time":"2026-12-13T00:11:35.804374247Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e1-random-r2-1x-none-rep1","run_id":"e1-random-r2-1x-none-rep1","sent":400,"ok":296,"rejected":54,"failed":0,"rejection_rate":0.15428571428571428,"max_send_lag_ms":2.928314000030241,"elapsed_s":601.150405135}
+e1-random-r2-1x-none-rep1: 400 sent, ok=296 rejected=54 (15.4%) failed=0 goodput=0.547 rps ttft p50=102 p95=280 ms -> results/local-20261212/e1-random-r2-1x-none-rep1.csv
+[00:11:35] restart gateway policy=least_inflight seed=43 (cluster kept)
+[00:11:37] run e1-least_inflight-r2-1x-none-rep1 (leader s1, rate 0.125)
+{"time":"2026-12-13T00:11:37.445080705Z","level":"INFO","msg":"replay_started","role":"replay","id":"e1-least_inflight-r2-1x-none-rep1","run_id":"e1-least_inflight-r2-1x-none-rep1","requests":400,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797120697445}
+{"time":"2026-12-13T00:21:38.370541976Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e1-least_inflight-r2-1x-none-rep1","run_id":"e1-least_inflight-r2-1x-none-rep1","sent":400,"ok":316,"rejected":34,"failed":0,"rejection_rate":0.09714285714285714,"max_send_lag_ms":28.41057300000216,"elapsed_s":600.925488065}
+e1-least_inflight-r2-1x-none-rep1: 400 sent, ok=316 rejected=34 (9.7%) failed=0 goodput=0.584 rps ttft p50=102 p95=270 ms -> results/local-20261212/e1-least_inflight-r2-1x-none-rep1.csv
+[00:21:38] restart gateway policy=random seed=44 (cluster kept)
+[00:21:39] run e1-random-r2-1x-none-rep2 (leader s1, rate 0.125)
+{"time":"2026-12-13T00:21:39.996226786Z","level":"INFO","msg":"replay_started","role":"replay","id":"e1-random-r2-1x-none-rep2","run_id":"e1-random-r2-1x-none-rep2","requests":400,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797121299996}
+{"time":"2026-12-13T00:31:40.930901427Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e1-random-r2-1x-none-rep2","run_id":"e1-random-r2-1x-none-rep2","sent":400,"ok":295,"rejected":55,"failed":0,"rejection_rate":0.15714285714285714,"max_send_lag_ms":1.6055449999612392,"elapsed_s":600.934673852}
+e1-random-r2-1x-none-rep2: 400 sent, ok=295 rejected=55 (15.7%) failed=0 goodput=0.546 rps ttft p50=101 p95=263 ms -> results/local-20261212/e1-random-r2-1x-none-rep2.csv
+[00:31:40] restart gateway policy=least_inflight seed=44 (cluster kept)
+[00:31:42] run e1-least_inflight-r2-1x-none-rep2 (leader s1, rate 0.125)
+{"time":"2026-12-13T00:31:42.555034681Z","level":"INFO","msg":"replay_started","role":"replay","id":"e1-least_inflight-r2-1x-none-rep2","run_id":"e1-least_inflight-r2-1x-none-rep2","requests":400,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797121902555}
+{"time":"2026-12-13T00:41:43.48808634Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e1-least_inflight-r2-1x-none-rep2","run_id":"e1-least_inflight-r2-1x-none-rep2","sent":400,"ok":317,"rejected":33,"failed":0,"rejection_rate":0.09428571428571429,"max_send_lag_ms":3.1620829999923217,"elapsed_s":600.933052407}
+e1-least_inflight-r2-1x-none-rep2: 400 sent, ok=317 rejected=33 (9.4%) failed=0 goodput=0.586 rps ttft p50=103 p95=270 ms -> results/local-20261212/e1-least_inflight-r2-1x-none-rep2.csv
+[00:41:43] restart gateway policy=random seed=45 (cluster kept)
+[00:41:45] run e1-random-r2-1x-none-rep3 (leader s1, rate 0.125)
+{"time":"2026-12-13T00:41:45.106051312Z","level":"INFO","msg":"replay_started","role":"replay","id":"e1-random-r2-1x-none-rep3","run_id":"e1-random-r2-1x-none-rep3","requests":400,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797122505106}
+{"time":"2026-12-13T00:51:46.268095906Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e1-random-r2-1x-none-rep3","run_id":"e1-random-r2-1x-none-rep3","sent":400,"ok":293,"rejected":57,"failed":0,"rejection_rate":0.16285714285714287,"max_send_lag_ms":1.2540219999550573,"elapsed_s":601.162070012}
+e1-random-r2-1x-none-rep3: 400 sent, ok=293 rejected=57 (16.3%) failed=0 goodput=0.542 rps ttft p50=101 p95=268 ms -> results/local-20261212/e1-random-r2-1x-none-rep3.csv
+[00:51:46] restart gateway policy=least_inflight seed=45 (cluster kept)
+[00:51:48] run e1-least_inflight-r2-1x-none-rep3 (leader s1, rate 0.125)
+{"time":"2026-12-13T00:51:48.401212514Z","level":"INFO","msg":"replay_started","role":"replay","id":"e1-least_inflight-r2-1x-none-rep3","run_id":"e1-least_inflight-r2-1x-none-rep3","requests":400,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797123108401}
+{"time":"2026-12-13T01:01:49.355755679Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e1-least_inflight-r2-1x-none-rep3","run_id":"e1-least_inflight-r2-1x-none-rep3","sent":400,"ok":317,"rejected":33,"failed":0,"rejection_rate":0.09428571428571429,"max_send_lag_ms":3.802620000016077,"elapsed_s":600.954539063}
+e1-least_inflight-r2-1x-none-rep3: 400 sent, ok=317 rejected=33 (9.4%) failed=0 goodput=0.586 rps ttft p50=102 p95=269 ms -> results/local-20261212/e1-least_inflight-r2-1x-none-rep3.csv
+[01:01:49] fresh cluster policy=least_inflight seed=43
+[01:02:04] run e2-least_inflight-r2-2x-none-rep1 (leader s1, rate 0.25)
+{"time":"2026-12-13T01:02:04.45569117Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r2-2x-none-rep1","run_id":"e2-least_inflight-r2-2x-none-rep1","requests":400,"rate":0.25,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797123724455}
+{"time":"2026-12-13T01:07:09.902009188Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r2-2x-none-rep1","run_id":"e2-least_inflight-r2-2x-none-rep1","sent":400,"ok":223,"rejected":127,"failed":0,"rejection_rate":0.3628571428571429,"max_send_lag_ms":2.8921739999994145,"elapsed_s":305.446320164}
+e2-least_inflight-r2-2x-none-rep1: 400 sent, ok=223 rejected=127 (36.3%) failed=0 goodput=0.825 rps ttft p50=106 p95=276 ms -> results/local-20261212/e2-least_inflight-r2-2x-none-rep1.csv
+[01:07:09] fresh cluster policy=least_inflight seed=43
+[01:07:24] run e2-least_inflight-r4-2x-none-rep1 (leader s1, rate 0.25)
+{"time":"2026-12-13T01:07:24.582704996Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r4-2x-none-rep1","run_id":"e2-least_inflight-r4-2x-none-rep1","requests":400,"rate":0.25,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797124044582}
+{"time":"2026-12-13T01:12:30.015469875Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r4-2x-none-rep1","run_id":"e2-least_inflight-r4-2x-none-rep1","sent":400,"ok":336,"rejected":14,"failed":0,"rejection_rate":0.04,"max_send_lag_ms":1.5784920000001534,"elapsed_s":305.432764655}
+e2-least_inflight-r4-2x-none-rep1: 400 sent, ok=336 rejected=14 (4.0%) failed=0 goodput=1.243 rps ttft p50=102 p95=269 ms -> results/local-20261212/e2-least_inflight-r4-2x-none-rep1.csv
+[01:12:30] fresh cluster policy=least_inflight seed=43
+[01:12:45] run e2-least_inflight-r2-8x-none-rep1 (leader s1, rate 1.0)
+{"time":"2026-12-13T01:12:45.313087274Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r2-8x-none-rep1","run_id":"e2-least_inflight-r2-8x-none-rep1","requests":400,"rate":1,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797124365313}
+{"time":"2026-12-13T01:14:11.987184265Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r2-8x-none-rep1","run_id":"e2-least_inflight-r2-8x-none-rep1","sent":400,"ok":59,"rejected":291,"failed":0,"rejection_rate":0.8314285714285714,"max_send_lag_ms":1.9374909999996248,"elapsed_s":86.674097171}
+e2-least_inflight-r2-8x-none-rep1: 400 sent, ok=59 rejected=291 (83.1%) failed=0 goodput=0.873 rps ttft p50=107 p95=229 ms -> results/local-20261212/e2-least_inflight-r2-8x-none-rep1.csv
+[01:14:12] fresh cluster policy=least_inflight seed=43
+[01:14:26] run e2-least_inflight-r4-8x-none-rep1 (leader s1, rate 1.0)
+{"time":"2026-12-13T01:14:26.692436642Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r4-8x-none-rep1","run_id":"e2-least_inflight-r4-8x-none-rep1","requests":400,"rate":1,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797124466692}
+{"time":"2026-12-13T01:15:50.32706337Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r4-8x-none-rep1","run_id":"e2-least_inflight-r4-8x-none-rep1","sent":400,"ok":135,"rejected":215,"failed":0,"rejection_rate":0.6142857142857143,"max_send_lag_ms":23.496422000000905,"elapsed_s":83.634628943}
+e2-least_inflight-r4-8x-none-rep1: 400 sent, ok=135 rejected=215 (61.4%) failed=0 goodput=1.997 rps ttft p50=107 p95=281 ms -> results/local-20261212/e2-least_inflight-r4-8x-none-rep1.csv
+[01:15:50] fresh cluster policy=least_inflight seed=44
+[01:16:05] run e2-least_inflight-r2-2x-none-rep2 (leader s1, rate 0.25)
+{"time":"2026-12-13T01:16:05.021769601Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r2-2x-none-rep2","run_id":"e2-least_inflight-r2-2x-none-rep2","requests":400,"rate":0.25,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797124565021}
+{"time":"2026-12-13T01:21:10.780373714Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r2-2x-none-rep2","run_id":"e2-least_inflight-r2-2x-none-rep2","sent":400,"ok":229,"rejected":121,"failed":0,"rejection_rate":0.3457142857142857,"max_send_lag_ms":5.110352999992074,"elapsed_s":305.758605035}
+e2-least_inflight-r2-2x-none-rep2: 400 sent, ok=229 rejected=121 (34.6%) failed=0 goodput=0.847 rps ttft p50=105 p95=275 ms -> results/local-20261212/e2-least_inflight-r2-2x-none-rep2.csv
+[01:21:10] fresh cluster policy=least_inflight seed=44
+[01:21:26] run e2-least_inflight-r4-2x-none-rep2 (leader s1, rate 0.25)
+{"time":"2026-12-13T01:21:26.091431165Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r4-2x-none-rep2","run_id":"e2-least_inflight-r4-2x-none-rep2","requests":400,"rate":0.25,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797124886091}
+{"time":"2026-12-13T01:26:31.944095428Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r4-2x-none-rep2","run_id":"e2-least_inflight-r4-2x-none-rep2","sent":400,"ok":337,"rejected":13,"failed":0,"rejection_rate":0.037142857142857144,"max_send_lag_ms":2.4609849999990274,"elapsed_s":305.852662459}
+e2-least_inflight-r4-2x-none-rep2: 400 sent, ok=337 rejected=13 (3.7%) failed=0 goodput=1.247 rps ttft p50=102 p95=251 ms -> results/local-20261212/e2-least_inflight-r4-2x-none-rep2.csv
+[01:26:31] fresh cluster policy=least_inflight seed=44
+[01:26:47] run e2-least_inflight-r2-8x-none-rep2 (leader s1, rate 1.0)
+{"time":"2026-12-13T01:26:47.167632944Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r2-8x-none-rep2","run_id":"e2-least_inflight-r2-8x-none-rep2","requests":400,"rate":1,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797125207167}
+{"time":"2026-12-13T01:28:10.587064517Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r2-8x-none-rep2","run_id":"e2-least_inflight-r2-8x-none-rep2","sent":400,"ok":61,"rejected":289,"failed":0,"rejection_rate":0.8257142857142857,"max_send_lag_ms":2.223189000005732,"elapsed_s":83.419487812}
+e2-least_inflight-r2-8x-none-rep2: 400 sent, ok=61 rejected=289 (82.6%) failed=0 goodput=0.903 rps ttft p50=109 p95=192 ms -> results/local-20261212/e2-least_inflight-r2-8x-none-rep2.csv
+[01:28:10] fresh cluster policy=least_inflight seed=44
+[01:28:25] run e2-least_inflight-r4-8x-none-rep2 (leader s1, rate 1.0)
+{"time":"2026-12-13T01:28:25.865695941Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r4-8x-none-rep2","run_id":"e2-least_inflight-r4-8x-none-rep2","requests":400,"rate":1,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797125305865}
+{"time":"2026-12-13T01:29:50.536212001Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r4-8x-none-rep2","run_id":"e2-least_inflight-r4-8x-none-rep2","sent":400,"ok":136,"rejected":214,"failed":0,"rejection_rate":0.6114285714285714,"max_send_lag_ms":1.8168559999978129,"elapsed_s":84.670516742}
+e2-least_inflight-r4-8x-none-rep2: 400 sent, ok=136 rejected=214 (61.1%) failed=0 goodput=2.012 rps ttft p50=106 p95=283 ms -> results/local-20261212/e2-least_inflight-r4-8x-none-rep2.csv
+[01:29:50] fresh cluster policy=least_inflight seed=45
+[01:30:05] run e2-least_inflight-r2-2x-none-rep3 (leader s1, rate 0.25)
+{"time":"2026-12-13T01:30:05.766596345Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r2-2x-none-rep3","run_id":"e2-least_inflight-r2-2x-none-rep3","requests":400,"rate":0.25,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797125405766}
+{"time":"2026-12-13T01:35:11.607332643Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r2-2x-none-rep3","run_id":"e2-least_inflight-r2-2x-none-rep3","sent":400,"ok":225,"rejected":125,"failed":0,"rejection_rate":0.35714285714285715,"max_send_lag_ms":2.1984270000245942,"elapsed_s":305.840740721}
+e2-least_inflight-r2-2x-none-rep3: 400 sent, ok=225 rejected=125 (35.7%) failed=0 goodput=0.832 rps ttft p50=105 p95=281 ms -> results/local-20261212/e2-least_inflight-r2-2x-none-rep3.csv
+[01:35:11] fresh cluster policy=least_inflight seed=45
+[01:35:26] run e2-least_inflight-r4-2x-none-rep3 (leader s1, rate 0.25)
+{"time":"2026-12-13T01:35:26.928976515Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r4-2x-none-rep3","run_id":"e2-least_inflight-r4-2x-none-rep3","requests":400,"rate":0.25,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797125726928}
+{"time":"2026-12-13T01:40:32.421111797Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r4-2x-none-rep3","run_id":"e2-least_inflight-r4-2x-none-rep3","sent":400,"ok":335,"rejected":15,"failed":0,"rejection_rate":0.04285714285714286,"max_send_lag_ms":1.4802029999998467,"elapsed_s":305.492104387}
+e2-least_inflight-r4-2x-none-rep3: 400 sent, ok=335 rejected=15 (4.3%) failed=0 goodput=1.239 rps ttft p50=103 p95=269 ms -> results/local-20261212/e2-least_inflight-r4-2x-none-rep3.csv
+[01:40:32] fresh cluster policy=least_inflight seed=45
+[01:40:47] run e2-least_inflight-r2-8x-none-rep3 (leader s1, rate 1.0)
+{"time":"2026-12-13T01:40:47.12463155Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r2-8x-none-rep3","run_id":"e2-least_inflight-r2-8x-none-rep3","requests":400,"rate":1,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797126047124}
+{"time":"2026-12-13T01:42:10.188229793Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r2-8x-none-rep3","run_id":"e2-least_inflight-r2-8x-none-rep3","sent":400,"ok":66,"rejected":284,"failed":0,"rejection_rate":0.8114285714285714,"max_send_lag_ms":2.178020000002334,"elapsed_s":83.063601498}
+e2-least_inflight-r2-8x-none-rep3: 400 sent, ok=66 rejected=284 (81.1%) failed=0 goodput=0.976 rps ttft p50=106 p95=259 ms -> results/local-20261212/e2-least_inflight-r2-8x-none-rep3.csv
+[01:42:10] fresh cluster policy=least_inflight seed=45
+[01:42:24] run e2-least_inflight-r4-8x-none-rep3 (leader s1, rate 1.0)
+{"time":"2026-12-13T01:42:24.909477688Z","level":"INFO","msg":"replay_started","role":"replay","id":"e2-least_inflight-r4-8x-none-rep3","run_id":"e2-least_inflight-r4-8x-none-rep3","requests":400,"rate":1,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797126144909}
+{"time":"2026-12-13T01:43:51.792052368Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e2-least_inflight-r4-8x-none-rep3","run_id":"e2-least_inflight-r4-8x-none-rep3","sent":400,"ok":138,"rejected":212,"failed":0,"rejection_rate":0.6057142857142858,"max_send_lag_ms":1.36578100000051,"elapsed_s":86.882574203}
+e2-least_inflight-r4-8x-none-rep3: 400 sent, ok=138 rejected=212 (60.6%) failed=0 goodput=2.042 rps ttft p50=104 p95=282 ms -> results/local-20261212/e2-least_inflight-r4-8x-none-rep3.csv
+[01:43:51] fresh cluster policy=least_inflight seed=43
+[01:44:06] run e3-least_inflight-r2-1x-leader-rep1 (leader s1, rate 0.125)
+{"time":"2026-12-13T01:44:06.622310146Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-least_inflight-r2-1x-leader-rep1","run_id":"e3-least_inflight-r2-1x-leader-rep1","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797126246622}
+killed leader s1
+{"time":"2026-12-13T01:48:13.964752319Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-least_inflight-r2-1x-leader-rep1","run_id":"e3-least_inflight-r2-1x-leader-rep1","sent":172,"ok":111,"rejected":11,"failed":0,"rejection_rate":0.09016393442622951,"max_send_lag_ms":1.7952999999995,"elapsed_s":247.342439847}
+e3-least_inflight-r2-1x-leader-rep1: 172 sent, ok=111 rejected=11 (9.0%) failed=0 goodput=0.595 rps ttft p50=98 p95=281 ms -> results/local-20261212/e3-least_inflight-r2-1x-leader-rep1.csv
+[01:48:14] recovery {"kind":"leader","target":"s1","kill_ms":1797126306692,"catalog_recovery_s":1.736,"gap_s":null,"replica_recovery_s":null,"polls":3603,"violations":0}
+[01:48:14] fresh cluster policy=least_inflight seed=43
+[01:48:28] run e3-least_inflight-r2-1x-agent-rep1 (leader s1, rate 0.125)
+{"time":"2026-12-13T01:48:28.725769491Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-least_inflight-r2-1x-agent-rep1","run_id":"e3-least_inflight-r2-1x-agent-rep1","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797126508725}
+killed agent node-a
+{"time":"2026-12-13T01:52:36.348650051Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-least_inflight-r2-1x-agent-rep1","run_id":"e3-least_inflight-r2-1x-agent-rep1","sent":172,"ok":102,"rejected":10,"failed":10,"rejection_rate":0.08196721311475409,"max_send_lag_ms":4.190797999996221,"elapsed_s":247.622881975}
+e3-least_inflight-r2-1x-agent-rep1: 172 sent, ok=102 rejected=10 (8.2%) failed=10 goodput=0.547 rps ttft p50=95 p95=282 ms -> results/local-20261212/e3-least_inflight-r2-1x-agent-rep1.csv
+[01:52:36] recovery {"kind":"agent","target":"node-a","kill_ms":1797126568759,"catalog_recovery_s":null,"gap_s":5.658,"replica_recovery_s":8.258,"polls":3603,"violations":0}
+[01:52:36] fresh cluster policy=random seed=43
+[01:52:51] run e3-random-r2-1x-agent-rep1 (leader s1, rate 0.125)
+{"time":"2026-12-13T01:52:51.109075558Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-random-r2-1x-agent-rep1","run_id":"e3-random-r2-1x-agent-rep1","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797126771109}
+killed agent node-a
+{"time":"2026-12-13T01:56:58.502651726Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-random-r2-1x-agent-rep1","run_id":"e3-random-r2-1x-agent-rep1","sent":172,"ok":101,"rejected":15,"failed":6,"rejection_rate":0.12295081967213115,"max_send_lag_ms":3.9839209999996683,"elapsed_s":247.39357457}
+e3-random-r2-1x-agent-rep1: 172 sent, ok=101 rejected=15 (12.3%) failed=6 goodput=0.542 rps ttft p50=91 p95=288 ms -> results/local-20261212/e3-random-r2-1x-agent-rep1.csv
+[01:56:58] recovery {"kind":"agent","target":"node-a","kill_ms":1797126831137,"catalog_recovery_s":null,"gap_s":5.669,"replica_recovery_s":8.169,"polls":3600,"violations":0}
+[01:56:58] fresh cluster policy=least_inflight seed=44
+[01:57:13] run e3-least_inflight-r2-1x-leader-rep2 (leader s1, rate 0.125)
+{"time":"2026-12-13T01:57:13.333415156Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-least_inflight-r2-1x-leader-rep2","run_id":"e3-least_inflight-r2-1x-leader-rep2","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797127033333}
+killed leader s1
+{"time":"2026-12-13T02:01:21.245832581Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-least_inflight-r2-1x-leader-rep2","run_id":"e3-least_inflight-r2-1x-leader-rep2","sent":172,"ok":111,"rejected":10,"failed":1,"rejection_rate":0.08196721311475409,"max_send_lag_ms":2.5578750000079253,"elapsed_s":247.912449448}
+e3-least_inflight-r2-1x-leader-rep2: 172 sent, ok=111 rejected=10 (8.2%) failed=1 goodput=0.595 rps ttft p50=99 p95=284 ms -> results/local-20261212/e3-least_inflight-r2-1x-leader-rep2.csv
+[02:01:21] recovery {"kind":"leader","target":"s1","kill_ms":1797127093400,"catalog_recovery_s":2.53,"gap_s":null,"replica_recovery_s":null,"polls":3603,"violations":0}
+[02:01:21] fresh cluster policy=least_inflight seed=44
+[02:01:36] run e3-least_inflight-r2-1x-agent-rep2 (leader s1, rate 0.125)
+{"time":"2026-12-13T02:01:36.173645503Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-least_inflight-r2-1x-agent-rep2","run_id":"e3-least_inflight-r2-1x-agent-rep2","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797127296173}
+killed agent node-a
+{"time":"2026-12-13T02:05:43.994246809Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-least_inflight-r2-1x-agent-rep2","run_id":"e3-least_inflight-r2-1x-agent-rep2","sent":172,"ok":103,"rejected":10,"failed":9,"rejection_rate":0.08196721311475409,"max_send_lag_ms":2.125289000005637,"elapsed_s":247.820600152}
+e3-least_inflight-r2-1x-agent-rep2: 172 sent, ok=103 rejected=10 (8.2%) failed=9 goodput=0.552 rps ttft p50=96 p95=289 ms -> results/local-20261212/e3-least_inflight-r2-1x-agent-rep2.csv
+[02:05:44] recovery {"kind":"agent","target":"node-a","kill_ms":1797127356206,"catalog_recovery_s":null,"gap_s":6.17,"replica_recovery_s":8.67,"polls":3603,"violations":0}
+[02:05:44] fresh cluster policy=random seed=44
+[02:05:58] run e3-random-r2-1x-agent-rep2 (leader s1, rate 0.125)
+{"time":"2026-12-13T02:05:58.952607248Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-random-r2-1x-agent-rep2","run_id":"e3-random-r2-1x-agent-rep2","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797127558952}
+killed agent node-a
+{"time":"2026-12-13T02:10:06.453165197Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-random-r2-1x-agent-rep2","run_id":"e3-random-r2-1x-agent-rep2","sent":172,"ok":97,"rejected":20,"failed":5,"rejection_rate":0.16393442622950818,"max_send_lag_ms":3.3498129999998127,"elapsed_s":247.500556627}
+e3-random-r2-1x-agent-rep2: 172 sent, ok=97 rejected=20 (16.4%) failed=5 goodput=0.520 rps ttft p50=97 p95=289 ms -> results/local-20261212/e3-random-r2-1x-agent-rep2.csv
+[02:10:06] recovery {"kind":"agent","target":"node-a","kill_ms":1797127618981,"catalog_recovery_s":null,"gap_s":5.969,"replica_recovery_s":8.468,"polls":3603,"violations":0}
+[02:10:06] fresh cluster policy=least_inflight seed=45
+[02:10:21] run e3-least_inflight-r2-1x-leader-rep3 (leader s1, rate 0.125)
+{"time":"2026-12-13T02:10:21.557111097Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-least_inflight-r2-1x-leader-rep3","run_id":"e3-least_inflight-r2-1x-leader-rep3","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797127821557}
+killed leader s1
+{"time":"2026-12-13T02:14:29.240762562Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-least_inflight-r2-1x-leader-rep3","run_id":"e3-least_inflight-r2-1x-leader-rep3","sent":172,"ok":111,"rejected":11,"failed":0,"rejection_rate":0.09016393442622951,"max_send_lag_ms":45.72136500001989,"elapsed_s":247.683665307}
+e3-least_inflight-r2-1x-leader-rep3: 172 sent, ok=111 rejected=11 (9.0%) failed=0 goodput=0.595 rps ttft p50=94 p95=284 ms -> results/local-20261212/e3-least_inflight-r2-1x-leader-rep3.csv
+[02:14:29] recovery {"kind":"leader","target":"s1","kill_ms":1797127881632,"catalog_recovery_s":1.531,"gap_s":null,"replica_recovery_s":null,"polls":3600,"violations":0}
+[02:14:29] fresh cluster policy=least_inflight seed=45
+[02:14:44] run e3-least_inflight-r2-1x-agent-rep3 (leader s1, rate 0.125)
+{"time":"2026-12-13T02:14:44.092375219Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-least_inflight-r2-1x-agent-rep3","run_id":"e3-least_inflight-r2-1x-agent-rep3","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797128084092}
+killed agent node-a
+{"time":"2026-12-13T02:18:52.058874025Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-least_inflight-r2-1x-agent-rep3","run_id":"e3-least_inflight-r2-1x-agent-rep3","sent":172,"ok":105,"rejected":9,"failed":8,"rejection_rate":0.07377049180327869,"max_send_lag_ms":4.1910599999965825,"elapsed_s":247.966498835}
+e3-least_inflight-r2-1x-agent-rep3: 172 sent, ok=105 rejected=9 (7.4%) failed=8 goodput=0.563 rps ttft p50=97 p95=287 ms -> results/local-20261212/e3-least_inflight-r2-1x-agent-rep3.csv
+[02:18:52] recovery {"kind":"agent","target":"node-a","kill_ms":1797128144122,"catalog_recovery_s":null,"gap_s":6.169,"replica_recovery_s":8.669,"polls":3603,"violations":0}
+[02:18:52] fresh cluster policy=random seed=45
+[02:19:07] run e3-random-r2-1x-agent-rep3 (leader s1, rate 0.125)
+{"time":"2026-12-13T02:19:07.485266911Z","level":"INFO","msg":"replay_started","role":"replay","id":"e3-random-r2-1x-agent-rep3","run_id":"e3-random-r2-1x-agent-rep3","requests":172,"rate":0.125,"gateway":"http://127.0.0.1:8080","start_unix_ms":1797128347485}
+killed agent node-a
+{"time":"2026-12-13T02:23:15.715173444Z","level":"INFO","msg":"replay_finished","role":"replay","id":"e3-random-r2-1x-agent-rep3","run_id":"e3-random-r2-1x-agent-rep3","sent":172,"ok":94,"rejected":15,"failed":13,"rejection_rate":0.12295081967213115,"max_send_lag_ms":27.184789000003207,"elapsed_s":248.229905874}
+e3-random-r2-1x-agent-rep3: 172 sent, ok=94 rejected=15 (12.3%) failed=13 goodput=0.504 rps ttft p50=96 p95=275 ms -> results/local-20261212/e3-random-r2-1x-agent-rep3.csv
+[02:23:15] recovery {"kind":"agent","target":"node-a","kill_ms":1797128407516,"catalog_recovery_s":null,"gap_s":5.865,"replica_recovery_s":8.365,"polls":3603,"violations":0}
+[02:23:15] done; results in results/local-20261212 (summarize: python3 analysis/summarize.py results/local-20261212)

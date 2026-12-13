@@ -1,0 +1,32 @@
+{
+  "run_id": "e1-random-r2-1x-none-rep2",
+  "trace": "data/window.csv",
+  "gateway": "http://10.42.1.30:8080",
+  "rate": 0.125,
+  "requests": 400,
+  "warmup": 50,
+  "start_unix_ms": 1797122712666,
+  "end_unix_ms": 1797123313549,
+  "span_s": 593.048,
+  "labels": {
+    "experiment": "e1",
+    "fault": "none",
+    "policy": "random",
+    "rate_name": "1x",
+    "rep": "2",
+    "replicas": "2",
+    "seed": "44"
+  },
+  "summary": {
+    "measured": 350,
+    "ok": 296,
+    "rejected": 54,
+    "failed": 0,
+    "rejection_rate": 0.15428571428571428,
+    "goodput_rps": 0.5474263563597627,
+    "ttft_p50_ms": 101.3383185,
+    "ttft_p95_ms": 268.26578325,
+    "failed_by_code": {},
+    "max_send_lag_ms": 1.6485140000099818
+  }
+}
