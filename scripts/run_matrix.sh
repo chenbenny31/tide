@@ -169,6 +169,21 @@ wait_leader() {
   log "no leader after 60 s"; return 1
 }
 
+# wait_nodes LEADER_ID: until both agents are alive in the leader's state. Placement
+# spreads replicas over the alive nodes, so asking for replicas before node-a's
+# first heartbeat puts both on node-b, and an E3 agent kill then hits no replica.
+wait_nodes() {
+  for _ in $(seq 1 120); do
+    curl -sf -m 2 "http://$(sched_addr "$1")/v1/state" | python3 -c '
+import json, sys
+nodes = json.load(sys.stdin)["state"]["nodes"]
+sys.exit(0 if all(nodes.get(n, {}).get("status") == "alive" for n in ("node-a", "node-b")) else 1)
+' 2>/dev/null && return
+    sleep 0.5
+  done
+  log "node-a and node-b not both alive after 60 s"; return 1
+}
+
 set_desired() {  # set_desired LEADER_ID N
   curl -sf -m 5 -X POST -H 'Content-Type: application/json' \
     -d "{\"replicas\": $2}" "http://$(sched_addr "$1")/v1/desired" >/dev/null
@@ -227,7 +242,7 @@ bench() {  # bench CMD ARGS...: run a binary on the bench host (replay, checker)
   elif [ "$TARGET" = native ]; then
     scripts/native.sh run "$@"
   else
-    docker run --rm --network host -v /opt/tide/results:/opt/tide/results "$TIDE_IMAGE" "$@"
+    docker run --rm --network host --user "$(id -u):$(id -g)" -v /opt/tide/results:/opt/tide/results "$TIDE_IMAGE" "$@"
   fi
 }
 
@@ -256,6 +271,7 @@ one() {  # one EXPERIMENT POLICY REPLICAS RATE_NAME RATE REP [FAULT]
   else
     cluster_fresh "$policy" "$seed"
     leader=$(wait_leader)
+    wait_nodes "$leader"
     set_desired "$leader" "$replicas"
     wait_ready "$leader" "$replicas"
     sleep "$IDLE_S"   # §12: idle 10 s after the catalog is ready
