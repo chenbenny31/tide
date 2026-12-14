@@ -1,0 +1,36 @@
+{
+  "run_id": "e3-least_inflight-r2-1x-agent-rep2",
+  "trace": "data/window.csv",
+  "gateway": "http://127.0.0.1:8080",
+  "rate": 0.125,
+  "requests": 172,
+  "warmup": 50,
+  "start_unix_ms": 1797127296173,
+  "end_unix_ms": 1797127543994,
+  "span_s": 238.808,
+  "labels": {
+    "experiment": "e3",
+    "fault": "agent",
+    "policy": "least_inflight",
+    "rate_name": "1x",
+    "rep": "2",
+    "replicas": "2",
+    "seed": "44",
+    "fault_unix_ms": "1797127356206"
+  },
+  "summary": {
+    "measured": 122,
+    "ok": 103,
+    "rejected": 10,
+    "failed": 9,
+    "rejection_rate": 0.08196721311475409,
+    "goodput_rps": 0.5523617486807672,
+    "ttft_p50_ms": 95.527925,
+    "ttft_p95_ms": 288.8516824999999,
+    "failed_by_code": {
+      "stream_broken": 2,
+      "upstream_unreachable": 7
+    },
+    "max_send_lag_ms": 2.125289000005637
+  }
+}

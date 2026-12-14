@@ -6,6 +6,22 @@ Three schedulers keep cluster state in Raft, two node agents host replicas, and 
 
 The design is in [`DESIGN.md`](DESIGN.md) (v1.2). The CSV and the metric definitions are in [`docs/ws3.md`](docs/ws3.md).
 
+**Why we built it.** The hard questions in LLM serving are about the cluster, not the model: which replica gets a request, what happens when every replica is full, and how long a dead node's replicas take to come back. Answering them normally takes a GPU cluster. TIDE simulates only the GPU and keeps everything else real (Raft, HTTP, SSE streams, real trace arrivals, real EC2 machines), so those questions can be measured on a class budget.
+
+## Final submission
+
+Every graded part is indexed in [`submission/README.md`](submission/README.md):
+
+| Part | File |
+| --- | --- |
+| 1. Code | this repository, its pull requests (#1–#12) and issue #10 |
+| 2. Project management | [`submission/2-project-management.md`](submission/2-project-management.md) |
+| 3. Experiments report | [`submission/3-experiments-report.pdf`](submission/3-experiments-report.pdf) |
+| 4. Community engagement | [`submission/4-community-engagement.md`](submission/4-community-engagement.md) |
+| 5. Presentation slides | [`submission/5-presentation-slides.pdf`](submission/5-presentation-slides.pdf) |
+
+Headline results from 27 runs on 7 EC2 instances: `least_inflight` rejects 9.4% of requests against 15.4% for `random`; 4 replicas give 2.02× the goodput of 2 under saturating load; a Raft leader kill fails no requests, while an agent kill leaves a dead replica routable for 5 s.
+
 ## Live demo
 
 ```sh
@@ -26,7 +42,7 @@ It walks through nine steps and waits for Enter between them: Raft elects a lead
 | `cmd/gateway`, simulated replica, SSE | WS4 | on `main` |
 | Replayer, fake gateway, Docker Compose, Terraform, Prometheus, CloudWatch, analysis | WS3 | on `main` |
 | Pilot (M3), `rate_e1 = 0.125` | WS3, WS4 | done, [`docs/pilot-local/`](docs/pilot-local/) |
-| E1, E2, E3 (27 runs) | all | next |
+| E1, E2, E3 (27 runs) | all | done on AWS, [`docs/results-aws-20261212/`](docs/results-aws-20261212/) |
 
 ## Layout
 

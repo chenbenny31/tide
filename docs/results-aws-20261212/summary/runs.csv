@@ -1,0 +1,28 @@
+run_id,experiment,policy,replicas,rate_name,fault,rep,seed,rate,measured,ok,rejected,failed,rejection_rate,goodput_rps,ttft_p50_ms,ttft_p95_ms,itl_p50_ms,gap_failures,failed_by_code,fault_to_last_gap_failure_s,max_send_lag_ms,catalog_recovery_s,gap_s,replica_recovery_s,violations
+e1-least_inflight-r2-1x-none-rep1,e1,least_inflight,2,1x,none,1,43,0.125,350,315,35,0,0.1,0.582565,102.92,271.71,26.224,0,{},nan,4,,,,
+e1-least_inflight-r2-1x-none-rep2,e1,least_inflight,2,1x,none,2,44,0.125,350,318,32,0,0.0914286,0.588113,101.474,270.659,26.2925,0,{},nan,1,,,,
+e1-least_inflight-r2-1x-none-rep3,e1,least_inflight,2,1x,none,3,45,0.125,350,317,33,0,0.0942857,0.586264,102.473,270.53,26.267,0,{},nan,1,,,,
+e1-random-r2-1x-none-rep1,e1,random,2,1x,none,1,43,0.125,350,296,54,0,0.154286,0.547426,102.981,277.521,26.28,0,{},nan,2,,,,
+e1-random-r2-1x-none-rep2,e1,random,2,1x,none,2,44,0.125,350,296,54,0,0.154286,0.547426,101.338,268.266,26.415,0,{},nan,2,,,,
+e1-random-r2-1x-none-rep3,e1,random,2,1x,none,3,45,0.125,350,294,56,0,0.16,0.543728,103.445,270.943,26.2685,0,{},nan,1,,,,
+e2-least_inflight-r2-2x-none-rep1,e2,least_inflight,2,2x,none,1,43,0.25,350,229,121,0,0.345714,0.847031,105.898,278.018,28.116,0,{},nan,1,,,,
+e2-least_inflight-r2-2x-none-rep2,e2,least_inflight,2,2x,none,2,44,0.25,350,228,122,0,0.348571,0.843332,104.882,263.748,28.132,0,{},nan,1,,,,
+e2-least_inflight-r2-2x-none-rep3,e2,least_inflight,2,2x,none,3,45,0.25,350,225,125,0,0.357143,0.832236,106.172,274.635,28.111,0,{},nan,1,,,,
+e2-least_inflight-r2-8x-none-rep1,e2,least_inflight,2,8x,none,1,43,1,350,65,285,0,0.814286,0.961695,104.912,190.145,28.682,0,{},nan,2,,,,
+e2-least_inflight-r2-8x-none-rep2,e2,least_inflight,2,8x,none,2,44,1,350,65,285,0,0.814286,0.961695,107.437,190.003,28.682,0,{},nan,2,,,,
+e2-least_inflight-r2-8x-none-rep3,e2,least_inflight,2,8x,none,3,45,1,350,67,283,0,0.808571,0.991286,108.068,191.005,28.731,0,{},nan,2,,,,
+e2-least_inflight-r4-2x-none-rep1,e2,least_inflight,4,2x,none,1,43,0.25,350,335,15,0,0.0428571,1.23911,103.379,269.248,26.474,0,{},nan,1,,,,
+e2-least_inflight-r4-2x-none-rep2,e2,least_inflight,4,2x,none,2,44,0.25,350,337,13,0,0.0371429,1.2465,102.882,253.647,26.565,0,{},nan,2,,,,
+e2-least_inflight-r4-2x-none-rep3,e2,least_inflight,4,2x,none,3,45,0.25,350,337,13,0,0.0371429,1.2465,104.587,268.659,26.498,0,{},nan,2,,,,
+e2-least_inflight-r4-8x-none-rep1,e2,least_inflight,4,8x,none,1,43,1,350,130,220,0,0.628571,1.92339,105.858,277.558,28.952,0,{},nan,1,,,,
+e2-least_inflight-r4-8x-none-rep2,e2,least_inflight,4,8x,none,2,44,1,350,131,219,0,0.625714,1.93819,107.69,224.291,28.84,0,{},nan,1,,,,
+e2-least_inflight-r4-8x-none-rep3,e2,least_inflight,4,8x,none,3,45,1,350,136,214,0,0.611429,2.01216,106.715,200.203,28.896,0,{},nan,1,,,,
+e3-least_inflight-r2-1x-agent-rep1,e3,least_inflight,2,1x,agent,1,43,0.125,122,102,10,10,0.0819672,0.546999,97.7785,283.924,25.652,10,"{""stream_broken"": 3, ""upstream_unreachable"": 7}",5.198,1,nan,4.858,7.459,0
+e3-least_inflight-r2-1x-agent-rep2,e3,least_inflight,2,1x,agent,2,44,0.125,122,106,9,7,0.0737705,0.56845,97.494,287.246,25.7705,7,"{""stream_broken"": 1, ""upstream_unreachable"": 6}",3.118,1,nan,4.971,7.471,0
+e3-least_inflight-r2-1x-agent-rep3,e3,least_inflight,2,1x,agent,3,45,0.125,122,105,9,8,0.0737705,0.563087,100.035,286.205,25.817,8,"{""stream_broken"": 2, ""upstream_unreachable"": 6}",3.062,2,nan,5.01,7.51,0
+e3-least_inflight-r2-1x-leader-rep1,e3,least_inflight,2,1x,leader,1,43,0.125,122,111,11,0,0.0901639,0.595264,99.98,290.346,25.803,0,{},nan,1,1.566,nan,nan,0
+e3-least_inflight-r2-1x-leader-rep2,e3,least_inflight,2,1x,leader,2,44,0.125,122,112,10,0,0.0819672,0.600626,98.8825,289.196,26.0225,0,{},nan,1,1.398,nan,nan,0
+e3-least_inflight-r2-1x-leader-rep3,e3,least_inflight,2,1x,leader,3,45,0.125,122,111,11,0,0.0901639,0.595264,99.181,291.331,25.613,0,{},nan,1,1.733,nan,nan,0
+e3-random-r2-1x-agent-rep1,e3,random,2,1x,agent,1,43,0.125,122,102,15,5,0.122951,0.546999,94.9395,292.493,25.6985,5,"{""stream_broken"": 3, ""upstream_unreachable"": 2}",3.167,8,nan,5.14,7.64,0
+e3-random-r2-1x-agent-rep2,e3,random,2,1x,agent,2,44,0.125,122,99,18,5,0.147541,0.530911,92.844,285.721,26.412,5,"{""stream_broken"": 2, ""upstream_unreachable"": 3}",3.112,1,nan,4.471,6.971,0
+e3-random-r2-1x-agent-rep3,e3,random,2,1x,agent,3,45,0.125,122,100,16,6,0.131148,0.536274,96.0545,277.258,25.838,6,"{""stream_broken"": 2, ""upstream_unreachable"": 4}",2.181,3,nan,4.679,7.179,0

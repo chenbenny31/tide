@@ -1,0 +1,35 @@
+{
+  "run_id": "e3-least_inflight-r2-1x-leader-rep2",
+  "trace": "data/window.csv",
+  "gateway": "http://127.0.0.1:8080",
+  "rate": 0.125,
+  "requests": 172,
+  "warmup": 50,
+  "start_unix_ms": 1797127033333,
+  "end_unix_ms": 1797127281245,
+  "span_s": 238.808,
+  "labels": {
+    "experiment": "e3",
+    "fault": "leader",
+    "policy": "least_inflight",
+    "rate_name": "1x",
+    "rep": "2",
+    "replicas": "2",
+    "seed": "44",
+    "fault_unix_ms": "1797127093400"
+  },
+  "summary": {
+    "measured": 122,
+    "ok": 111,
+    "rejected": 10,
+    "failed": 1,
+    "rejection_rate": 0.08196721311475409,
+    "goodput_rps": 0.5952636320734481,
+    "ttft_p50_ms": 99.027418,
+    "ttft_p95_ms": 284.13827249999997,
+    "failed_by_code": {
+      "catalog_unavailable": 1
+    },
+    "max_send_lag_ms": 2.5578750000079253
+  }
+}
